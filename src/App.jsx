@@ -8,8 +8,8 @@ const SUPABASE_URL = 'https://ctsjvgkcsyvhgkfqwbjl.supabase.co'
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0c2p2Z2tjc3l2aGdrZnF3YmpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5NDQwMjMsImV4cCI6MjA5MjUyMDAyM30.l2n7p10WU-OkRSDYkOmJB1bkfwkCG1JkGVAJECevzno'
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY)
 
-const Y='#FFB300',G='#22c55e',R='#ef4444',PU='#a78bfa',BL='#38bdf8'
-const BG='#0b0c13',CARD='#11121a',CARD2='#181923',B='#21222f',TX='#eef0f8',D1='#94a3b8',D2='#5a6070',D3='#2a2b38'
+const Y='#C9A227',G='#34D399',R='#ef4444',PU='#a78bfa',BL='#38bdf8'
+const BG='#0B241C',CARD='#0F2F24',CARD2='#14382A',B='#1E4D3A',TX='#F2EFE6',D1='#B9CFC4',D2='#7FA08F',D3='#2A5A44'
 const FARMACIA_ID='farmacia'
 
 function fmtDate(s){if(!s)return '-';return new Date(s+'T12:00').toLocaleDateString('pt-BR');}
@@ -45,11 +45,11 @@ function Logo({small}){
 
 function Btn({onClick,children,v,s,disabled,small}){
   const vs={p:{background:Y,color:'#000',border:'none'},g:{background:G+'20',color:G,border:'1px solid '+G+'40'},r:{background:R+'20',color:R,border:'1px solid '+R+'40'},gh:{background:'transparent',color:D1,border:'1px solid '+B}}
-  return <button onClick={onClick} disabled={disabled} style={{...{borderRadius:8,fontWeight:700,cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.45:1,padding:small?'5px 12px':'8px 18px',fontSize:small?12:13},...(vs[v||'p']),...(s||{})}}>{children}</button>
+  return <button onClick={onClick} disabled={disabled} style={{...{borderRadius:10,fontWeight:700,cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.45:1,padding:small?'7px 14px':'10px 20px',fontSize:small?12:13.5,minHeight:small?34:40},...(vs[v||'p']),...(s||{})}}>{children}</button>
 }
 
 function Inp({label,value,onChange,type,opts,ph}){
-  const st={background:CARD2,border:'1px solid '+B,borderRadius:8,padding:'9px 12px',color:TX,fontSize:13,width:'100%',boxSizing:'border-box'}
+  const st={background:CARD2,border:'1px solid '+B,borderRadius:10,padding:'11px 13px',color:TX,fontSize:14,width:'100%',boxSizing:'border-box'}
   return <div style={{display:'flex',flexDirection:'column',gap:5}}>
     {label&&<label style={{color:D1,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>{label}</label>}
     {opts?<select value={value} onChange={e=>onChange(e.target.value)} style={st}>{opts.map(o=><option key={o.v} value={o.v} style={{background:CARD2}}>{o.l}</option>)}</select>
@@ -57,32 +57,50 @@ function Inp({label,value,onChange,type,opts,ph}){
   </div>
 }
 
+// ── LOGIN PREMIUM — Verde Campo (etapa 1 da modernização visual) ──
+const LG={bg:'#0B241C',card:'#0F2F24',card2:'#123528',border:'#1E4D3A',gold:'#C9A227',tx:'#F2EFE6',d1:'#B9CFC4',d2:'#7FA08F'}
+const EyeIcon=({off})=>off
+  ?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+  :<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+function LInp({label,value,onChange,type,ph,eye}){
+  const [show,setShow]=useState(false)
+  const isPass=type==='password'
+  const st={background:LG.card2,border:'1px solid '+LG.border,borderRadius:10,padding:'12px 14px',paddingRight:eye?46:14,color:LG.tx,fontSize:14,width:'100%',boxSizing:'border-box',fontFamily:'inherit'}
+  return <div style={{display:'flex',flexDirection:'column',gap:6}}>
+    {label&&<label style={{color:LG.d1,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.8}}>{label}</label>}
+    <div style={{position:'relative'}}>
+      <input type={isPass&&show?'text':(type||'text')} value={value} onChange={e=>onChange(e.target.value)} placeholder={ph} style={st}/>
+      {eye&&isPass&&<button type='button' onClick={()=>setShow(!show)} aria-label={show?'Ocultar senha':'Mostrar senha'} title={show?'Ocultar senha':'Mostrar senha'} style={{position:'absolute',right:6,top:'50%',transform:'translateY(-50%)',background:'transparent',border:'none',color:LG.d2,cursor:'pointer',padding:8,display:'flex',alignItems:'center',justifyContent:'center'}}><EyeIcon off={show}/></button>}
+    </div>
+  </div>
+}
+
 function Badge({label,color,dot}){
   const c=color||Y
-  return <span style={{background:c+'20',color:c,border:'1px solid '+c+'35',borderRadius:6,padding:'3px 9px',fontSize:11,fontWeight:700,display:'inline-flex',alignItems:'center',gap:5,whiteSpace:'nowrap'}}>{dot&&<span style={{width:5,height:5,borderRadius:'50%',background:c,flexShrink:0}}/>}{label}</span>
+  return <span style={{background:c+'20',color:c,border:'1px solid '+c+'35',borderRadius:7,padding:'4px 10px',fontSize:11,fontWeight:700,display:'inline-flex',alignItems:'center',gap:5,whiteSpace:'nowrap'}}>{dot&&<span style={{width:5,height:5,borderRadius:'50%',background:c,flexShrink:0}}/>}{label}</span>
 }
 
 function Modal({title,onClose,children,wide}){
   return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',zIndex:200,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
-    <div style={{background:CARD,borderRadius:16,padding:28,width:'100%',maxWidth:wide?720:520,border:'1px solid '+B,maxHeight:'92vh',overflowY:'auto'}}>
+    <div style={{background:CARD,borderRadius:18,padding:30,width:'100%',maxWidth:wide?720:520,border:'1px solid '+B,maxHeight:'92vh',overflowY:'auto'}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:22}}>
         <div style={{color:TX,fontWeight:700,fontSize:16}}>{title}</div>
-        <button onClick={onClose} style={{background:CARD2,border:'1px solid '+B,color:D1,width:30,height:30,borderRadius:7,cursor:'pointer',fontSize:16}}>✕</button>
+        <button onClick={onClose} style={{background:CARD2,border:'1px solid '+B,color:D1,width:34,height:34,borderRadius:9,cursor:'pointer',fontSize:16}}>✕</button>
       </div>
       {children}
     </div>
   </div>
 }
 
-const Th=({children})=><th style={{padding:'11px 16px',textAlign:'left',color:D2,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6,whiteSpace:'nowrap',background:CARD2}}>{children}</th>
-const Td=({children,s})=><td style={{padding:'12px 16px',color:TX,fontSize:13,...(s||{})}}>{children}</td>
+const Th=({children})=><th style={{padding:'12px 16px',textAlign:'left',color:D2,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6,whiteSpace:'nowrap',background:CARD2}}>{children}</th>
+const Td=({children,s})=><td style={{padding:'13px 16px',color:TX,fontSize:13,...(s||{})}}>{children}</td>
 const TR=({children})=><tr style={{borderTop:'1px solid '+B+'30'}}>{children}</tr>
-const Empty=({msg})=><div style={{padding:'50px 20px',textAlign:'center',color:D2}}><div style={{fontSize:36,marginBottom:10}}>📋</div><div style={{fontSize:13}}>{msg||'Nenhum registro encontrado.'}</div></div>
-const SH=({title,action})=><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}><div style={{color:TX,fontWeight:700,fontSize:20}}>{title}</div>{action}</div>
-const StatCard=({icon,label,value,color,sub})=>{const c=color||Y;return <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:'18px 20px',display:'flex',alignItems:'center',gap:16}}><div style={{width:46,height:46,borderRadius:10,background:c+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>{icon}</div><div><div style={{color:D1,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>{label}</div><div style={{color:c,fontWeight:800,fontSize:22,lineHeight:1.2,marginTop:2}}>{value}</div>{sub&&<div style={{color:D2,fontSize:11,marginTop:2}}>{sub}</div>}</div></div>}
+const Empty=({msg})=><div style={{padding:'50px 20px',textAlign:'center',color:D2}}><div style={{marginBottom:10,color:D2,display:'flex',justifyContent:'center'}}><Ico n='lista' s={36}/></div><div style={{fontSize:13}}>{msg||'Nenhum registro encontrado.'}</div></div>
+const SH=({title,action,icon})=><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}><div style={{color:TX,fontWeight:700,fontSize:20,display:'flex',alignItems:'center',gap:9}}>{icon&&<Ico n={icon} s={19}/>}{title}</div>{action}</div>
+const StatCard=({icon,label,value,color,sub})=>{const c=color||Y;return <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:'18px 20px',display:'flex',alignItems:'center',gap:16}}><div style={{width:46,height:46,borderRadius:10,background:c+'18',display:'flex',alignItems:'center',justifyContent:'center',color:c,flexShrink:0}}><Ico n={icon} s={22}/></div><div><div style={{color:D1,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>{label}</div><div style={{color:c,fontWeight:800,fontSize:22,lineHeight:1.2,marginTop:2}}>{value}</div>{sub&&<div style={{color:D2,fontSize:11,marginTop:2}}>{sub}</div>}</div></div>}
 const MFooter=({onCancel,onSave,label,disabled})=><div style={{display:'flex',gap:10,justifyContent:'flex-end',paddingTop:14,marginTop:6,borderTop:'1px solid '+B}}><Btn v='gh' onClick={onCancel}>Cancelar</Btn><Btn onClick={onSave} disabled={disabled}>{label||'Salvar'}</Btn></div>
 const DelConfirm=({msg,onCancel,onConfirm})=><div><div style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:10,padding:16,marginBottom:18}}><div style={{color:R,fontWeight:700,marginBottom:6}}>Confirmar exclusao</div><div style={{color:D1,fontSize:13}}>{msg}</div></div><div style={{display:'flex',gap:10,justifyContent:'flex-end'}}><Btn v='gh' onClick={onCancel}>Cancelar</Btn><Btn v='r' onClick={onConfirm}>Excluir</Btn></div></div>
-const ActBtns=({onEdit,onDel})=><div style={{display:'flex',gap:6}}><button onClick={e=>{e.stopPropagation();onEdit();}} style={{background:CARD2,border:'1px solid '+B,borderRadius:7,padding:'5px 10px',cursor:'pointer',color:D1,fontSize:13}}>✏️</button><button onClick={e=>{e.stopPropagation();onDel();}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:7,padding:'5px 10px',cursor:'pointer',color:R,fontSize:13}}>🗑️</button></div>
+const ActBtns=({onEdit,onDel})=><div style={{display:'flex',gap:6}}><button onClick={e=>{e.stopPropagation();onEdit();}} style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'8px 11px',cursor:'pointer',color:D1,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lapis' s={14}/></button><button onClick={e=>{e.stopPropagation();onDel();}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:9,padding:'8px 11px',cursor:'pointer',color:R,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lixeira' s={14}/></button></div>
 const Loading=()=><div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,color:D1,fontSize:14,gap:10}}><div style={{width:20,height:20,border:'2px solid '+B,borderTop:'2px solid '+Y,borderRadius:'50%',animation:'spin 0.8s linear infinite'}}/>Carregando...</div>
 
 // ── HOOKS SUPABASE ───────────────────────────────────────
@@ -149,17 +167,17 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes}){
   return <div>
     <div style={{marginBottom:22}}><div style={{color:TX,fontWeight:800,fontSize:22}}>Visao Geral</div><div style={{color:D2,fontSize:13,marginTop:3}}>Cabanha Pagliosa</div></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:22}}>
-      <StatCard icon='🐂' label='Animais Ativos' value={ativos} color={Y}/>
-      <StatCard icon='💰' label='Receita' value={fmtR(rec)} color={G}/>
-      <StatCard icon='📉' label='Despesas' value={fmtR(dep)} color={R}/>
-      <StatCard icon='💵' label='Saldo' value={fmtR(rec-dep)} color={rec-dep>=0?Y:R}/>
-      <StatCard icon='🧾' label='Contas a Pagar' value={fmtR(totalPagar)} color={contasAtrasadas.length?R:Y} sub={contasAtrasadas.length?contasAtrasadas.length+' vencida(s)':contasHoje.length+' vence(m) hoje'}/>
-      <StatCard icon='💊' label='Custo Manejos' value={fmtR(custoM)} color={PU}/>
-      <StatCard icon='⚠️' label='Estoque Critico' value={crit} color={crit>0?R:G} sub={crit>0?'Requer atencao':'Tudo OK'}/>
+      <StatCard icon='rebanho' label='Animais Ativos' value={ativos} color={Y}/>
+      <StatCard icon='financeiro' label='Receita' value={fmtR(rec)} color={G}/>
+      <StatCard icon='baixa' label='Despesas' value={fmtR(dep)} color={R}/>
+      <StatCard icon='vendas' label='Saldo' value={fmtR(rec-dep)} color={rec-dep>=0?Y:R}/>
+      <StatCard icon='recibo' label='Contas a Pagar' value={fmtR(totalPagar)} color={contasAtrasadas.length?R:Y} sub={contasAtrasadas.length?contasAtrasadas.length+' vencida(s)':contasHoje.length+' vence(m) hoje'}/>
+      <StatCard icon='pill' label='Custo Manejos' value={fmtR(custoM)} color={PU}/>
+      <StatCard icon='alerta' label='Estoque Critico' value={crit} color={crit>0?R:G} sub={crit>0?'Requer atencao':'Tudo OK'}/>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:16}}>
       <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:20}}>
-        <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14}}>🧾 Contas a Pagar</div>
+        <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='recibo' s={16}/>Contas a Pagar</div>
         {contasPagar.slice(0,5).map(f=>{const atrasada=f.vencimento&&f.vencimento<hoje,venceHoje=f.vencimento===hoje;return <div key={f.id} style={{display:'flex',gap:10,alignItems:'center',marginBottom:13}}>
           <div style={{width:3,height:40,background:atrasada?R:venceHoje?Y:BL,borderRadius:2,flexShrink:0}}/>
           <div style={{flex:1,minWidth:0}}><div style={{color:TX,fontSize:13,fontWeight:600,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{f.descricao}</div><div style={{color:D2,fontSize:11,marginTop:2}}>Vencimento {fmtDate(f.vencimento)} - {fmtR(f.valor)}</div></div>
@@ -168,13 +186,13 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes}){
         {contasPagar.length===0&&<div style={{color:D2,fontSize:12}}>Nenhuma conta pendente.</div>}
       </div>
       <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:20}}>
-        <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14}}>📅 Agenda da Semana</div>
+        <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='agenda' s={16}/>Agenda da Semana</div>
         {pend.slice(0,5).map(a=><div key={a.id} style={{display:'flex',gap:10,marginBottom:13}}><div style={{width:3,height:36,background:Y,borderRadius:2,marginTop:2,flexShrink:0}}/><div><div style={{color:TX,fontSize:13,fontWeight:600}}>{a.titulo}</div><div style={{color:D2,fontSize:11,marginTop:2}}>{fmtDate(a.data)} - {a.tipo}</div></div></div>)}
         {pend.length===0&&<div style={{color:D2,fontSize:12}}>Nenhuma tarefa pendente.</div>}
       </div>
       <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:20}}>
-        <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14}}>🏡 Distribuicao por Sede</div>
-        {sedes.map(s=>{const n=animais.filter(a=>a.sedeId===s.id).length;const pct=ativos>0?(n/ativos)*100:0;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}</span><span style={{color:Y,fontWeight:700,fontSize:13}}>{n} 🐂</span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
+        <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Distribuição por Sede</div>
+        {sedes.map(s=>{const n=animais.filter(a=>a.sedeId===s.id).length;const pct=ativos>0?(n/ativos)*100:0;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
       </div>
     </div>
   </div>
@@ -286,7 +304,7 @@ function Rebanho({sedes,user}){
   </div>
 
   return <div>
-    <SH title='🐂 Rebanho' action={canEdit&&<Btn onClick={()=>{reset();setModal('new')}}>+ Novo Animal</Btn>}/>
+    <SH title='Rebanho' icon='rebanho' action={canEdit&&<Btn onClick={()=>{reset();setModal('new')}}>+ Novo Animal</Btn>}/>
     <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <input value={filt} onChange={e=>setFilt(e.target.value)} placeholder='Buscar brinco ou nome...' style={{flex:1,minWidth:160,background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',color:TX,fontSize:13,outline:'none'}}/>
       <select value={fSede} onChange={e=>{setFSede(e.target.value);setFPiquete('');}} style={{background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 13px',color:TX,fontSize:13}}><option value=''>Todas as sedes</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nome}</option>)}</select>
@@ -554,13 +572,13 @@ function Estoque({sedes,user}){
     </div>
   </div>
   return <div>
-    <SH title='📦 Estoque e Insumos' action={<div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}><Btn v='g' onClick={()=>{setLote(blankLote);setModal('lote')}}>+ Lançar Lote/Sede</Btn><Btn v='g' onClick={()=>{setAplic(blankAplic);setModal('aplic')}}>+ Lançar Aplicação</Btn>{canEdit&&<Btn onClick={()=>{setForm(blank);setModal('new')}}>+ Novo Item</Btn>}</div>}/>
+    <SH title='Estoque e Insumos' icon='estoque' action={<div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}><Btn v='g' onClick={()=>{setLote(blankLote);setModal('lote')}}>+ Lançar Lote/Sede</Btn><Btn v='g' onClick={()=>{setAplic(blankAplic);setModal('aplic')}}>+ Lançar Aplicação</Btn>{canEdit&&<Btn onClick={()=>{setForm(blank);setModal('new')}}>+ Novo Item</Btn>}</div>}/>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:18}}>
-      <StatCard icon='💊' label='Farmácia' value={farmaciaItens} color={PU} sub='Itens centrais'/>
-      <StatCard icon='🏡' label='Nas Sedes' value={sedesItens} color={BL} sub='Estoque local'/>
-      <StatCard icon='⚠️' label='Críticos' value={criticos} color={criticos>0?R:G}/>
-      <StatCard icon='💉' label='Aplicações Hoje' value={aplicHoje} color={G}/>
-      <StatCard icon='💰' label='Valor Estoque' value={fmtR(valorEstoque)} color={Y}/>
+      <StatCard icon='pill' label='Farmácia' value={farmaciaItens} color={PU} sub='Itens centrais'/>
+      <StatCard icon='sedes' label='Nas Sedes' value={sedesItens} color={BL} sub='Estoque local'/>
+      <StatCard icon='alerta' label='Críticos' value={criticos} color={criticos>0?R:G}/>
+      <StatCard icon='seringa' label='Aplicações Hoje' value={aplicHoje} color={G}/>
+      <StatCard icon='financeiro' label='Valor Estoque' value={fmtR(valorEstoque)} color={Y}/>
     </div>
     <div style={{display:'flex',gap:6,marginBottom:16,flexWrap:'wrap'}}>
       {[['estoque','Estoque por Local'],['aplicacoes','Aplicações por Animal']].map(t=><button key={t[0]} onClick={()=>setTab(t[0])} style={{padding:'7px 18px',borderRadius:8,border:'1px solid '+(tab===t[0]?Y:B),background:tab===t[0]?Y+'18':'transparent',color:tab===t[0]?Y:D1,fontWeight:700,fontSize:13,cursor:'pointer'}}>{t[1]}</button>)}
@@ -674,12 +692,12 @@ function ClientesFornecedores({user}){
     <Inp label='Observacoes' value={form.obs} onChange={v=>fv({obs:v})}/>
   </div>
   return <div>
-    <SH title='👥 Clientes e Fornecedores' action={canEdit&&<Btn onClick={()=>{setForm(blank);setSel(null);setModal('new')}}>+ Novo Cadastro</Btn>}/>
+    <SH title='Clientes e Fornecedores' icon='clientes' action={canEdit&&<Btn onClick={()=>{setForm(blank);setSel(null);setModal('new')}}>+ Novo Cadastro</Btn>}/>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:18}}>
-      <StatCard icon='👤' label='Clientes' value={rows.filter(c=>(c.tipo||'cliente')==='cliente').length} color={G}/>
-      <StatCard icon='🏪' label='Fornecedores' value={rows.filter(c=>c.tipo==='fornecedor').length} color={Y}/>
-      <StatCard icon='🔁' label='Ambos' value={rows.filter(c=>c.tipo==='ambos').length} color={BL}/>
-      <StatCard icon='📋' label='Total' value={rows.length} color={PU}/>
+      <StatCard icon='usuarios' label='Clientes' value={rows.filter(c=>(c.tipo||'cliente')==='cliente').length} color={G}/>
+      <StatCard icon='loja' label='Fornecedores' value={rows.filter(c=>c.tipo==='fornecedor').length} color={Y}/>
+      <StatCard icon='troca' label='Ambos' value={rows.filter(c=>c.tipo==='ambos').length} color={BL}/>
+      <StatCard icon='lista' label='Total' value={rows.length} color={PU}/>
     </div>
     <div style={{display:'flex',gap:6,marginBottom:14,flexWrap:'wrap'}}>
       {[['todos','Todos'],['cliente','Clientes'],['fornecedor','Fornecedores'],['ambos','Ambos']].map(t=><button key={t[0]} onClick={()=>{setTab(t[0]);}} style={{padding:'6px 16px',borderRadius:8,border:'1px solid '+(tab===t[0]?Y:B),background:tab===t[0]?Y+'18':'transparent',color:tab===t[0]?Y:D1,fontWeight:700,fontSize:12,cursor:'pointer'}}>{t[1]}</button>)}
@@ -867,7 +885,7 @@ function Financeiro({clientes,user}){
     <Inp label='Descrição' value={form.descricao} onChange={v=>fv({descricao:v})} ph='Ex: Ivermectina lote A, Venda Touro 2526...'/>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Valor (R$)' value={form.valor} onChange={v=>fv({valor:v})} type='number'/><Inp label='Data' value={form.data} onChange={v=>fv({data:v})} type='date'/></div>
     {form.tipo==='despesa'&&<div style={{display:'flex',flexDirection:'column',gap:13}}>
-      <div style={{background:Y+'15',border:'1px solid '+Y+'30',borderRadius:9,padding:'8px 13px',color:Y,fontSize:12,fontWeight:700}}>🧾 Conta / Boleto</div>
+      <div style={{background:Y+'15',border:'1px solid '+Y+'30',borderRadius:9,padding:'8px 13px',color:Y,fontSize:12,fontWeight:700,display:'flex',alignItems:'center',gap:7}}><Ico n='recibo' s={14}/>Conta / Boleto</div>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
         <Inp label='Status' value={form.statusPagamento} onChange={v=>fv({statusPagamento:v})} opts={[{v:'pago',l:'Pago'},{v:'pendente',l:'Pendente / Futuro'},{v:'cancelado',l:'Cancelado'}]}/>
         <Inp label='Vencimento' value={form.vencimento} onChange={v=>fv({vencimento:v})} type='date'/>
@@ -898,7 +916,7 @@ function Financeiro({clientes,user}){
         </div>
       </div>
     </div>}
-    <div style={{background:Y+'15',border:'1px solid '+Y+'30',borderRadius:9,padding:'8px 13px',color:Y,fontSize:12,fontWeight:700,marginTop:4}}>📄 Nota Fiscal</div>
+    <div style={{background:Y+'15',border:'1px solid '+Y+'30',borderRadius:9,padding:'8px 13px',color:Y,fontSize:12,fontWeight:700,marginTop:4,display:'flex',alignItems:'center',gap:7}}><Ico n='auditoria' s={14}/>Nota Fiscal</div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
       <Inp label='Numero da Nota' value={form.notaNumero} onChange={v=>fv({notaNumero:v})}/>
       <Inp label='Serie' value={form.notaSerie} onChange={v=>fv({notaSerie:v})}/>
@@ -917,13 +935,13 @@ function Financeiro({clientes,user}){
   </div>
   const depPorCat=CAT_DESP.map(c=>({cat:c,total:rows.filter(x=>x.tipo==='despesa'&&x.categoria===c&&!financeiroCancelado(x)).reduce((s,x)=>s+Number(x.valor),0)})).filter(x=>x.total>0)
   return <div>
-    <SH title='💰 Financeiro' action={canEdit&&<div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}><Btn v='g' onClick={abrirDespesaEntrega}>+ Ida/Entrega</Btn><Btn v='gh' onClick={abrirBoleto}>+ Boleto Futuro</Btn><Btn onClick={()=>{setForm(blank);setNotaFile(null);setParcelas({qtd:'1'});setModal('new')}}>+ Novo Lançamento</Btn></div>}/>
+    <SH title='Financeiro' icon='financeiro' action={canEdit&&<div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end'}}><Btn v='g' onClick={abrirDespesaEntrega}>+ Ida/Entrega</Btn><Btn v='gh' onClick={abrirBoleto}>+ Boleto Futuro</Btn><Btn onClick={()=>{setForm(blank);setNotaFile(null);setParcelas({qtd:'1'});setModal('new')}}>+ Novo Lançamento</Btn></div>}/>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:12,marginBottom:18}}>
-      <StatCard icon='📈' label='Receitas' value={fmtR(rec)} color={G}/>
-      <StatCard icon='📉' label='Despesas Pagas' value={fmtR(dep)} color={R}/>
-      <StatCard icon='💵' label='Saldo' value={fmtR(rec-dep)} color={rec-dep>=0?Y:R}/>
-      <StatCard icon='🧾' label='A Pagar' value={fmtR(totalPagar)} color={contasAtrasadas.length?R:Y} sub={contasAtrasadas.length+' vencida(s)'}/>
-      <StatCard icon='📋' label='Lançamentos' value={rows.length} color={BL}/>
+      <StatCard icon='alta' label='Receitas' value={fmtR(rec)} color={G}/>
+      <StatCard icon='baixa' label='Despesas Pagas' value={fmtR(dep)} color={R}/>
+      <StatCard icon='vendas' label='Saldo' value={fmtR(rec-dep)} color={rec-dep>=0?Y:R}/>
+      <StatCard icon='recibo' label='A Pagar' value={fmtR(totalPagar)} color={contasAtrasadas.length?R:Y} sub={contasAtrasadas.length+' vencida(s)'}/>
+      <StatCard icon='lista' label='Lançamentos' value={rows.length} color={BL}/>
     </div>
     <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:16,marginBottom:18}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:12}}>
@@ -1035,7 +1053,7 @@ function Reproducao({animais,sedes,user}){
   const bulkSedeOpts=[{v:'',l:'Manter sede atual'},...sedeOpts]
   const checkStyle={width:16,height:16,accentColor:Y,cursor:'pointer'}
   return <div>
-    <SH title='🔬 Reproducao' action={canEdit&&<Btn onClick={()=>{reset();setModal('new')}}>+ Novo Registro</Btn>}/>
+    <SH title='Reprodução' icon='reproducao' action={canEdit&&<Btn onClick={()=>{reset();setModal('new')}}>+ Novo Registro</Btn>}/>
     {canEdit&&<div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <button onClick={toggleVisible} disabled={rows.length===0} style={{background:allVisibleSelected?Y+'18':CARD2,border:'1px solid '+(allVisibleSelected?Y:B),borderRadius:9,padding:'9px 14px',fontSize:13,color:allVisibleSelected?Y:D1,fontWeight:700,cursor:rows.length===0?'not-allowed':'pointer'}}>{allVisibleSelected?'Desmarcar todos':'Selecionar todos'}</button>
       <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',fontSize:13,color:D1}}>{rows.length} registro(s)</div>
@@ -1161,13 +1179,13 @@ function Manejos({sedes,user}){
   const bulkPiqueteOpts=[{v:'',l:'Manter piquete atual'},{v:'__sem__',l:'Sem piquete / toda a sede'},...piquetes.filter(p=>!bulk.sedeId||p.sedeId===bulk.sedeId).map(p=>{const s=sedes.find(x=>x.id===p.sedeId);return {v:p.id,l:p.nome+(s?' - '+s.nome:'')}})]
   const checkStyle={width:16,height:16,accentColor:Y,cursor:'pointer'}
   return <div>
-    <SH title='🩺 Manejos Sanitarios' action={canEdit&&<Btn onClick={()=>{resetForm();setModal('new')}}>+ Novo Manejo</Btn>}/>
+    <SH title='Manejos Sanitários' icon='manejos' action={canEdit&&<Btn onClick={()=>{resetForm();setModal('new')}}>+ Novo Manejo</Btn>}/>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12,marginBottom:20}}>
-      <StatCard icon='🩺' label='Total' value={rows.length} color={Y}/>
-      <StatCard icon='💊' label='Custo Total' value={fmtR(rows.reduce((s,m)=>s+calcTotalManejo(m),0))} color={PU}/>
-      <StatCard icon='🚗' label='Deslocamento' value={fmtR(rows.reduce((s,m)=>s+calcDeslocamento(m),0))} color={BL}/>
-      <StatCard icon='✅' label='Concluidos' value={rows.filter(m=>m.status==='concluido').length} color={G}/>
-      <StatCard icon='⏳' label='Pendentes' value={rows.filter(m=>m.status==='pendente').length} color={Y}/>
+      <StatCard icon='manejos' label='Total' value={rows.length} color={Y}/>
+      <StatCard icon='pill' label='Custo Total' value={fmtR(rows.reduce((s,m)=>s+calcTotalManejo(m),0))} color={PU}/>
+      <StatCard icon='carro' label='Deslocamento' value={fmtR(rows.reduce((s,m)=>s+calcDeslocamento(m),0))} color={BL}/>
+      <StatCard icon='check' label='Concluidos' value={rows.filter(m=>m.status==='concluido').length} color={G}/>
+      <StatCard icon='agenda' label='Pendentes' value={rows.filter(m=>m.status==='pendente').length} color={Y}/>
     </div>
     {canEdit&&<div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <button onClick={toggleVisible} disabled={rows.length===0} style={{background:allVisibleSelected?Y+'18':CARD2,border:'1px solid '+(allVisibleSelected?Y:B),borderRadius:9,padding:'9px 14px',fontSize:13,color:allVisibleSelected?Y:D1,fontWeight:700,cursor:rows.length===0?'not-allowed':'pointer'}}>{allVisibleSelected?'Desmarcar todos':'Selecionar todos'}</button>
@@ -1309,7 +1327,7 @@ function Agenda({sedes}){
     </div>
   }
   return <div>
-    <SH title='📅 Agenda e Tarefas' action={<Btn onClick={()=>{reset();setModal('new')}}>+ Nova Tarefa</Btn>}/>
+    <SH title='Agenda e Tarefas' icon='agenda' action={<Btn onClick={()=>{reset();setModal('new')}}>+ Nova Tarefa</Btn>}/>
     <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <button onClick={toggleVisible} disabled={rows.length===0} style={{background:allVisibleSelected?Y+'18':CARD2,border:'1px solid '+(allVisibleSelected?Y:B),borderRadius:9,padding:'9px 14px',fontSize:13,color:allVisibleSelected?Y:D1,fontWeight:700,cursor:rows.length===0?'not-allowed':'pointer'}}>{allVisibleSelected?'Desmarcar todos':'Selecionar todos'}</button>
       <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',fontSize:13,color:D1}}>{rows.length} tarefa(s)</div>
@@ -1426,14 +1444,14 @@ function Sedes({user}){
   </div>
   if(loading)return <Loading/>
   return <div>
-    <SH title='🗺️ Sedes e Localidades' action={(canManage&&tab==='sedes'&&<Btn onClick={()=>setModal('new')}>+ Nova Sede</Btn>)||(canManage&&tab==='piquetes'&&<Btn onClick={()=>{setSel(null);setFormPiquete({...blankPiquete,sedeId:sedes[0]?.id||''});setModal('new_piquete')}}>+ Novo Piquete</Btn>)}/>
+    <SH title='Sedes e Localidades' icon='sedes' action={(canManage&&tab==='sedes'&&<Btn onClick={()=>setModal('new')}>+ Nova Sede</Btn>)||(canManage&&tab==='piquetes'&&<Btn onClick={()=>{setSel(null);setFormPiquete({...blankPiquete,sedeId:sedes[0]?.id||''});setModal('new_piquete')}}>+ Novo Piquete</Btn>)}/>
     <div style={{display:'flex',gap:6,marginBottom:20}}>{[['sedes','Sedes'],['piquetes','Piquetes'],['movimentacoes','Movimentacoes']].map(t=><button key={t[0]} onClick={()=>setTab(t[0])} style={{padding:'7px 18px',borderRadius:8,border:'1px solid '+(tab===t[0]?Y:B),background:tab===t[0]?Y+'18':'transparent',color:tab===t[0]?Y:D1,fontWeight:700,fontSize:13,cursor:'pointer'}}>{t[1]}</button>)}</div>
     {tab==='sedes'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(270px,1fr))',gap:16}}>
       {sedes.map(s=>{  const statusAtivo=['Ativo','Prenha','Não Pronta','TEF','Inseminada','Monta Natural']
   const an=animais.filter(a=>a.sedeId===s.id).length,pi=piquetes.filter(p=>p.sedeId===s.id).length,es=estoque.filter(e=>e.sedeId===s.id).length,ag=agenda.filter(a=>a.sedeId===s.id&&a.status==='pendente').length,ma=manejos.filter(m=>m.sedeId===s.id).length;return <div key={s.id} style={{background:CARD,border:'1px solid '+B,borderRadius:14,padding:22,borderTop:'3px solid '+Y}}>
         <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:14}}>
-          <div style={{display:'flex',alignItems:'center',gap:11}}><div style={{width:42,height:42,borderRadius:10,background:Y+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22}}>🏡</div><div><div style={{color:TX,fontWeight:800,fontSize:15}}>{s.nome}</div><div style={{color:D2,fontSize:12,marginTop:2}}>{s.cidade}, {s.estado}</div></div></div>
-          {canManage&&<div style={{display:'flex',gap:6,flexShrink:0}}><button onClick={()=>{setSel(s);setForm({nome:s.nome,cidade:s.cidade,estado:s.estado});setModal('edit');}} style={{background:CARD2,border:'1px solid '+B,borderRadius:7,padding:'5px 10px',cursor:'pointer',color:D1,fontSize:13}}>✏️</button>{isAdmin&&<button onClick={()=>{setSel(s);setModal('delete');}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:7,padding:'5px 10px',cursor:'pointer',color:R,fontSize:13}}>🗑️</button>}</div>}
+          <div style={{display:'flex',alignItems:'center',gap:11}}><div style={{width:42,height:42,borderRadius:10,background:Y+'18',display:'flex',alignItems:'center',justifyContent:'center',color:Y}}><Ico n='sedes' s={20}/></div><div><div style={{color:TX,fontWeight:800,fontSize:15}}>{s.nome}</div><div style={{color:D2,fontSize:12,marginTop:2}}>{s.cidade}, {s.estado}</div></div></div>
+          {canManage&&<div style={{display:'flex',gap:6,flexShrink:0}}><button onClick={()=>{setSel(s);setForm({nome:s.nome,cidade:s.cidade,estado:s.estado});setModal('edit');}} style={{background:CARD2,border:'1px solid '+B,borderRadius:7,padding:'5px 10px',cursor:'pointer',color:D1,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lapis' s={14}/></button>{isAdmin&&<button onClick={()=>{setSel(s);setModal('delete');}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:7,padding:'5px 10px',cursor:'pointer',color:R,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lixeira' s={14}/></button>}</div>}
         </div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}>{[[an,'Animais',Y],[pi,'Piquetes',G],[es,'Insumos',PU],[ag,'Tarefas',BL],[ma,'Manejos',G]].map(([n,l,c])=><div key={l} style={{background:CARD2,borderRadius:8,padding:'10px 12px',border:'1px solid '+B}}><div style={{color:c,fontWeight:800,fontSize:20}}>{n}</div><div style={{color:D2,fontSize:11,marginTop:2}}>{l}</div></div>)}</div>
       </div>})}
@@ -1442,7 +1460,7 @@ function Sedes({user}){
       {piquetes.map(p=>{const sede=sedes.find(s=>s.id===p.sedeId);const an=animais.filter(a=>a.piqueteId===p.id);const cap=Number(p.capacidade||0);const pct=cap>0?Math.min((an.length/cap)*100,100):0;const lotado=cap>0&&an.length>=cap;return <div key={p.id} style={{background:CARD,border:'1px solid '+B,borderRadius:14,padding:20,borderTop:'3px solid '+(lotado?R:G)}}>
         <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'flex-start',marginBottom:14}}>
           <div><div style={{color:TX,fontWeight:800,fontSize:16}}>{p.nome}</div><div style={{color:D2,fontSize:12,marginTop:3}}>{sede?.nome||'-'}</div></div>
-          {canManage&&<div style={{display:'flex',gap:6,flexShrink:0}}><button onClick={()=>{setSel(p);setFormPiquete({nome:p.nome||'',sedeId:p.sedeId||sedes[0]?.id||'',areaHa:String(p.areaHa||''),capacidade:String(p.capacidade||''),obs:p.obs||''});setModal('edit_piquete');}} style={{background:CARD2,border:'1px solid '+B,borderRadius:7,padding:'5px 10px',cursor:'pointer',color:D1,fontSize:13}}>✏️</button><button onClick={()=>{setSel(p);setModal('delete_piquete');}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:7,padding:'5px 10px',cursor:'pointer',color:R,fontSize:13}}>🗑️</button></div>}
+          {canManage&&<div style={{display:'flex',gap:6,flexShrink:0}}><button onClick={()=>{setSel(p);setFormPiquete({nome:p.nome||'',sedeId:p.sedeId||sedes[0]?.id||'',areaHa:String(p.areaHa||''),capacidade:String(p.capacidade||''),obs:p.obs||''});setModal('edit_piquete');}} style={{background:CARD2,border:'1px solid '+B,borderRadius:7,padding:'5px 10px',cursor:'pointer',color:D1,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lapis' s={14}/></button><button onClick={()=>{setSel(p);setModal('delete_piquete');}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:7,padding:'5px 10px',cursor:'pointer',color:R,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lixeira' s={14}/></button></div>}
         </div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:9,marginBottom:12}}>
           {[[an.length,'Animais',Y],[p.areaHa?Number(p.areaHa).toLocaleString('pt-BR'):'-','ha',BL],[cap||'-','Capacidade',PU]].map(([n,l,c])=><div key={l} style={{background:CARD2,borderRadius:8,padding:'10px 12px',border:'1px solid '+B}}><div style={{color:c,fontWeight:800,fontSize:18}}>{n}</div><div style={{color:D2,fontSize:10,marginTop:2}}>{l}</div></div>)}
@@ -1507,10 +1525,10 @@ function Usuarios({sedes}){
   }
   const pColor={admin:Y,gestor:G,funcionario:BL}
   return <div>
-    <SH title='👥 Gestao de Usuarios' action={<Btn onClick={()=>setModal(true)}>+ Novo Usuario</Btn>}/>
+    <SH title='Gestão de Usuários' icon='usuarios' action={<Btn onClick={()=>setModal(true)}>+ Novo Usuario</Btn>}/>
     {loading?<Loading/>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:14}}>
       {rows.map(u=>{const sede=sedes.find(s=>s.id===u.sedeId);const pc=pColor[u.perfil]||D1;return <div key={u.id} style={{background:CARD,border:'1px solid '+B,borderLeft:'3px solid '+pc,borderRadius:12,padding:20}}>
-        <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}><div style={{width:38,height:38,borderRadius:9,background:pc+'20',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18}}>👤</div><div><div style={{color:TX,fontWeight:700,fontSize:14}}>{u.nome}</div><div style={{color:D2,fontSize:12,marginTop:2}}>{u.email}</div></div></div>
+        <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}><div style={{width:38,height:38,borderRadius:9,background:pc+'20',display:'flex',alignItems:'center',justifyContent:'center',color:pc}}><Ico n='usuarios' s={18}/></div><div><div style={{color:TX,fontWeight:700,fontSize:14}}>{u.nome}</div><div style={{color:D2,fontSize:12,marginTop:2}}>{u.email}</div></div></div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><Badge label={u.perfil} color={pc}/><Badge label={u.authUserId?'Auth ligado':'Auth pendente'} color={u.authUserId?G:R}/><span style={{color:D2,fontSize:11}}>{sede?.nome||'Todas as sedes'}</span></div>
       </div>})}
     </div>}
@@ -1550,12 +1568,12 @@ function Auditoria(){
   }
   const jsonBox=v=><pre style={{background:CARD2,border:'1px solid '+B,borderRadius:10,padding:12,color:D1,fontSize:11,whiteSpace:'pre-wrap',maxHeight:260,overflow:'auto'}}>{JSON.stringify(v||{},null,2)}</pre>
   return <div>
-    <SH title='🧾 Auditoria do Sistema'/>
+    <SH title='Auditoria do Sistema' icon='auditoria'/>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:18}}>
-      <StatCard icon='🧾' label='Registros' value={rows.length} color={Y}/>
-      <StatCard icon='📅' label='Hoje' value={hojeCount} color={BL}/>
-      <StatCard icon='✏️' label='Edições' value={editCount} color={Y}/>
-      <StatCard icon='🗑️' label='Exclusões' value={delCount} color={R}/>
+      <StatCard icon='recibo' label='Registros' value={rows.length} color={Y}/>
+      <StatCard icon='agenda' label='Hoje' value={hojeCount} color={BL}/>
+      <StatCard icon='lapis' label='Edições' value={editCount} color={Y}/>
+      <StatCard icon='lixeira' label='Exclusões' value={delCount} color={R}/>
     </div>
     <div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <select value={fUsuario} onChange={e=>setFUsuario(e.target.value)} style={{background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 13px',color:TX,fontSize:13}}><option value=''>Todos os usuários</option>{usuarios.map(u=><option key={u} value={u}>{u}</option>)}</select>
@@ -1591,31 +1609,32 @@ function Auditoria(){
 }
 
 // ── GRAFICOS ──────────────────────────────────────────────
+const CHART_COLORS=['#C9A227','#34D399','#8FBF6B','#5BC0EB','#E8DCC3','#E07A5F','#7FA08F','#B08968']
 function Graficos({animais,financeiro,reproducao,manejos,sedes}){
   const statusAtivo=['Ativo','Prenha','Não Pronta','TEF','Inseminada','Monta Natural']
   const catCount={};animais.filter(a=>statusAtivo.includes(a.status)).forEach(a=>{const c=a.categoria||'Sem categoria';catCount[c]=(catCount[c]||0)+1;});
   const catData=Object.keys(catCount).map(k=>({name:k,valor:catCount[k]}));
-  const catColors={Terneiro:BL,Sobreano:'#34d399',Matriz:'#f472b6',Novilha:PU,Touro:Y,Descarte:R,Fêmea:'#f472b6',Reprodutor:Y,'Carneiro Reprodutor':Y,Borrego:BL,'Sem categoria':D1};
+  const catColors={Terneiro:'#5BC0EB',Sobreano:'#34D399',Matriz:'#E8DCC3',Novilha:'#8FBF6B',Touro:'#C9A227',Descarte:'#E07A5F',Fêmea:'#8FBF6B',Reprodutor:'#C9A227','Carneiro Reprodutor':'#C9A227',Borrego:'#5BC0EB','Sem categoria':'#7FA08F'};
   const racaCount={};animais.filter(a=>statusAtivo.includes(a.status)).forEach(a=>{racaCount[a.raca]=(racaCount[a.raca]||0)+1;});
   const racaData=Object.keys(racaCount).map(k=>({name:k,valor:racaCount[k]}));
-  const racaColors=[Y,G,BL,PU,R,'#34d399'];
+  const racaColors=CHART_COLORS;
   const mesMap={};financeiro.forEach(f=>{if(!f.data)return;const mes=f.data.substring(0,7);if(!mesMap[mes])mesMap[mes]={mes,receita:0,despesa:0};if(f.tipo==='venda')mesMap[mes].receita+=Number(f.valor);else mesMap[mes].despesa+=Number(f.valor);});
   const finData=Object.values(mesMap).sort((a,b)=>a.mes.localeCompare(b.mes)).map(m=>({name:m.mes.replace('-','/'),receita:m.receita,despesa:m.despesa}));
   const repCount={};reproducao.forEach(r=>{repCount[r.resultado]=(repCount[r.resultado]||0)+1;});
   const repData=Object.keys(repCount).map(k=>({name:k,valor:repCount[k]}));
-  const repColors={Prenha:G,Vazia:R,Pendente:Y,Normal:BL};
+  const repColors={Prenha:G,Vazia:'#E07A5F',Pendente:Y,Normal:'#5BC0EB'};
   const sedeData=sedes.map(s=>({name:s.nome,animais:animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length}));
-  const tt={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:8,color:TX,fontSize:12},labelStyle:{color:D1}};
-  const card={background:CARD,border:'1px solid '+B,borderRadius:12,padding:20};
+  const tt={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}};
+  const card={background:CARD,border:'1px solid '+B,borderRadius:16,padding:22};
   return <div>
-    <div style={{color:TX,fontWeight:800,fontSize:22,marginBottom:6}}>📊 Graficos e Analises</div>
-    <div style={{color:D2,fontSize:13,marginBottom:22}}>Visualizacao dos dados da Cabanha Pagliosa</div>
-    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:18}}>
-      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16}}>🐂 Animais por Categoria</div><ResponsiveContainer width='100%' height={220}><BarChart data={catData}><CartesianGrid strokeDasharray='3 3' stroke={B}/><XAxis dataKey='name' tick={{fill:D1,fontSize:11}}/><YAxis tick={{fill:D1,fontSize:11}}/><Tooltip {...tt}/><Bar dataKey='valor' name='Animais' radius={[6,6,0,0]}>{catData.map((e,i)=><Cell key={i} fill={catColors[e.name]||PU}/>)}</Bar></BarChart></ResponsiveContainer></div>
-      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16}}>🧬 Animais por Raca</div><ResponsiveContainer width='100%' height={220}><PieChart><Pie data={racaData} dataKey='valor' nameKey='name' cx='50%' cy='50%' outerRadius={80} label={e=>e.name+' ('+e.valor+')'}>{racaData.map((e,i)=><Cell key={i} fill={racaColors[i%racaColors.length]}/>)}</Pie><Tooltip {...tt}/></PieChart></ResponsiveContainer></div>
-      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16}}>💰 Financeiro por Mes</div>{finData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem lancamentos com data.</div>:<ResponsiveContainer width='100%' height={220}><BarChart data={finData}><CartesianGrid strokeDasharray='3 3' stroke={B}/><XAxis dataKey='name' tick={{fill:D1,fontSize:11}}/><YAxis tick={{fill:D1,fontSize:11}}/><Tooltip {...tt} formatter={v=>'R$ '+v.toLocaleString('pt-BR')}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='receita' name='Receita' fill={G} radius={[4,4,0,0]}/><Bar dataKey='despesa' name='Despesa' fill={R} radius={[4,4,0,0]}/></BarChart></ResponsiveContainer>}</div>
-      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16}}>🔬 Resultados de Reproducao</div>{repData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem registros.</div>:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={repData} dataKey='valor' nameKey='name' cx='50%' cy='50%' outerRadius={80} label={e=>e.name+' ('+e.valor+')'}>{repData.map((e,i)=><Cell key={i} fill={repColors[e.name]||PU}/>)}</Pie><Tooltip {...tt}/><Legend wrapperStyle={{color:D1,fontSize:12}}/></PieChart></ResponsiveContainer>}</div>
-      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16}}>🏡 Animais por Sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={sedeData}><CartesianGrid strokeDasharray='3 3' stroke={B}/><XAxis dataKey='name' tick={{fill:D1,fontSize:11}}/><YAxis tick={{fill:D1,fontSize:11}}/><Tooltip {...tt}/><Bar dataKey='animais' name='Animais' fill={Y} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
+    <div style={{color:TX,fontWeight:800,fontSize:22,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='dashboard' s={20}/>Gráficos e Análises</div>
+    <div style={{color:D2,fontSize:13,marginBottom:22}}>Visualização dos dados da Cabanha Pagliosa</div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:18}}>
+      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='rebanho' s={16}/>Animais por Categoria</div><ResponsiveContainer width='100%' height={245}><BarChart data={catData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0} angle={-25} textAnchor='end' height={56}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Bar dataKey='valor' name='Animais' radius={[6,6,0,0]}>{catData.map((e,i)=><Cell key={i} fill={catColors[e.name]||'#B08968'}/>)}</Bar></BarChart></ResponsiveContainer></div>
+      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='dna' s={16}/>Animais por Raça</div><ResponsiveContainer width='100%' height={220}><PieChart><Pie data={racaData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD} strokeWidth={2} label={false}>{racaData.map((e,i)=><Cell key={i} fill={racaColors[i%racaColors.length]}/>)}</Pie><Tooltip {...tt}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:((entry&&entry.value!==undefined)?entry.value:''))+')'}/></PieChart></ResponsiveContainer></div>
+      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='financeiro' s={16}/>Financeiro por Mês</div>{finData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem lancamentos com data.</div>:<ResponsiveContainer width='100%' height={220}><BarChart data={finData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={v=>'R$ '+v.toLocaleString('pt-BR')}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='receita' name='Receita' fill={G} radius={[6,6,0,0]}/><Bar dataKey='despesa' name='Despesa' fill='#E07A5F' radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
+      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='reproducao' s={16}/>Resultados de Reprodução</div>{repData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem registros.</div>:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={repData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD} strokeWidth={2} label={false}>{repData.map((e,i)=><Cell key={i} fill={repColors[e.name]||'#B08968'}/>)}</Pie><Tooltip {...tt}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:((entry&&entry.value!==undefined)?entry.value:''))+')'}/></PieChart></ResponsiveContainer>}</div>
+      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Animais por Sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={sedeData}><defs><linearGradient id='gradSede' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stopColor='#E3BC3F'/><stop offset='100%' stopColor='#8A6D1D'/></linearGradient></defs><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Bar dataKey='animais' name='Animais' fill='url(#gradSede)' radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
     </div>
   </div>
 }
@@ -1709,33 +1728,33 @@ function ExcelPanel({sedes}){
       setPreview(null)
     }catch(err){setImportMsg({type:'error',text:'Erro: '+err.message})}
   }
-  const exportBtns=[{label:'🐂 Rebanho',fn:exportAnimais,color:Y},{label:'💰 Financeiro',fn:exportFin,color:G},{label:'📦 Estoque',fn:exportEst,color:PU}]
-  const importTabs=[['animais','🐂 Rebanho'],['manejos','🩺 Manejos (Lida)'],['vendas','💲 Vendas'],['financeiro','💰 Financeiro'],['estoque','📦 Estoque']]
+  const exportBtns=[{label:'Rebanho',fn:exportAnimais,color:Y},{label:'Financeiro',fn:exportFin,color:G},{label:'Estoque',fn:exportEst,color:PU}]
+  const importTabs=[['animais','Rebanho'],['manejos','Manejos (Lida)'],['vendas','Vendas'],['financeiro','Financeiro'],['estoque','Estoque']]
   const descTab={animais:'Importe bovinos, caprinos e ovinos em massa. Baixe o template, preencha especie, categoria, raca, sede e piquete, depois envie.',manejos:'Importe lidas por brinco, medicamento, sede e piquete. Animais novos sao cadastrados automaticamente; animais existentes recebem apenas o manejo.',vendas:'Importe vendas de animais. O status do animal vira "Vendido" e a receita é lançada no financeiro automaticamente.',financeiro:'Importe lançamentos financeiros (despesas e receitas) em lote.',estoque:'Importe itens de estoque em massa.'}
   const card={background:CARD,border:'1px solid '+B,borderRadius:12,padding:22}
   return <div>
-    <div style={{color:TX,fontWeight:800,fontSize:22,marginBottom:6}}>📂 Importar / Exportar Excel</div>
+    <div style={{color:TX,fontWeight:800,fontSize:22,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='pasta' s={20}/>Importar / Exportar Excel</div>
     <div style={{color:D2,fontSize:13,marginBottom:22}}>Exporte dados ou importe planilhas para alimentar o sistema automaticamente</div>
     <div style={{...card,marginBottom:18}}>
-      <div style={{color:TX,fontWeight:700,fontSize:15,marginBottom:6}}>⬇️ Exportar para Excel</div>
+      <div style={{color:TX,fontWeight:700,fontSize:15,marginBottom:6,display:'flex',alignItems:'center',gap:8}}><Ico n='download' s={18}/>Exportar para Excel</div>
       <div style={{color:D2,fontSize:13,marginBottom:16}}>Baixe os dados em formato .xlsx para editar ou arquivar.</div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:10}}>{exportBtns.map(b=><button key={b.label} onClick={b.fn} style={{background:b.color+'18',border:'1px solid '+b.color+'40',borderRadius:10,padding:'12px 16px',cursor:'pointer',color:b.color,fontWeight:700,fontSize:13,textAlign:'left'}}>{b.label}</button>)}</div>
     </div>
     <div style={card}>
-      <div style={{color:TX,fontWeight:700,fontSize:15,marginBottom:6}}>⬆️ Importar do Excel</div>
+      <div style={{color:TX,fontWeight:700,fontSize:15,marginBottom:6,display:'flex',alignItems:'center',gap:8}}><Ico n='upload' s={18}/>Importar do Excel</div>
       <div style={{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}}>{importTabs.map(t=><button key={t[0]} onClick={()=>{setImportTab(t[0]);setPreview(null);setImportMsg(null);}} style={{padding:'7px 16px',borderRadius:8,border:'1px solid '+(importTab===t[0]?Y:B),background:importTab===t[0]?Y+'18':'transparent',color:importTab===t[0]?Y:D1,fontWeight:700,fontSize:13,cursor:'pointer'}}>{t[1]}</button>)}</div>
       <div style={{background:CARD2,border:'1px solid '+B,borderRadius:10,padding:14,marginBottom:16,display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:10}}>
-        <div><div style={{color:TX,fontWeight:600,fontSize:13}}>📄 {importTabs.find(t=>t[0]===importTab)?.[1]} — Template</div><div style={{color:D2,fontSize:12,marginTop:2}}>{descTab[importTab]}</div></div>
-        <button onClick={()=>downloadTemplate(importTab)} style={{background:BL+'20',border:'1px solid '+BL+'40',borderRadius:8,padding:'8px 16px',cursor:'pointer',color:BL,fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>⬇️ Baixar Template</button>
+        <div><div style={{color:TX,fontWeight:600,fontSize:13,display:'flex',alignItems:'center',gap:7}}><Ico n='auditoria' s={14}/>{importTabs.find(t=>t[0]===importTab)?.[1]} — Template</div><div style={{color:D2,fontSize:12,marginTop:2}}>{descTab[importTab]}</div></div>
+        <button onClick={()=>downloadTemplate(importTab)} style={{background:BL+'20',border:'1px solid '+BL+'40',borderRadius:8,padding:'8px 16px',cursor:'pointer',color:BL,fontWeight:700,fontSize:13,whiteSpace:'nowrap'}}>Baixar Template</button>
       </div>
       <div onClick={()=>fileRef.current?.click()} style={{border:'2px dashed '+B,borderRadius:10,padding:'28px 20px',textAlign:'center',cursor:'pointer',marginBottom:14}} onMouseEnter={e=>e.currentTarget.style.borderColor=Y} onMouseLeave={e=>e.currentTarget.style.borderColor=B}>
-        <div style={{fontSize:36,marginBottom:8}}>📤</div>
+        <div style={{marginBottom:8,color:D2}}><Ico n='upload' s={36}/></div>
         <div style={{color:TX,fontWeight:600,fontSize:14}}>Clique para selecionar o arquivo .xlsx</div>
         <div style={{color:D2,fontSize:12,marginTop:4}}>Aceita .xlsx e .xls</div>
         <input ref={fileRef} type='file' accept='.xlsx,.xls' onChange={handleFile} style={{display:'none'}}/>
       </div>
       {preview&&<div style={{marginBottom:14}}>
-        <div style={{background:Y+'18',border:'1px solid '+Y+'40',borderRadius:10,padding:14,marginBottom:12}}><div style={{color:Y,fontWeight:700,fontSize:13}}>📋 Preview: {preview.file}</div><div style={{color:D1,fontSize:12,marginTop:3}}>{preview.rows.length} linha(s) encontrada(s).</div></div>
+        <div style={{background:Y+'18',border:'1px solid '+Y+'40',borderRadius:10,padding:14,marginBottom:12}}><div style={{color:Y,fontWeight:700,fontSize:13,display:'flex',alignItems:'center',gap:7}}><Ico n='lista' s={14}/>Preview: {preview.file}</div><div style={{color:D1,fontSize:12,marginTop:3}}>{preview.rows.length} linha(s) encontrada(s).</div></div>
         <div style={{background:CARD2,border:'1px solid '+B,borderRadius:10,overflow:'auto',maxHeight:220}}>
           <table style={{width:'100%',borderCollapse:'collapse',minWidth:400}}>
             <thead><tr>{preview.rows.length>0&&Object.keys(preview.rows[0]).map(k=><th key={k} style={{padding:'8px 12px',textAlign:'left',color:D2,fontSize:11,fontWeight:700,textTransform:'uppercase',background:CARD,whiteSpace:'nowrap'}}>{k}</th>)}</tr></thead>
@@ -1743,9 +1762,9 @@ function ExcelPanel({sedes}){
           </table>
           {preview.rows.length>8&&<div style={{padding:'8px 12px',color:D2,fontSize:12}}>...e mais {preview.rows.length-8} linha(s)</div>}
         </div>
-        <div style={{display:'flex',gap:10,marginTop:12,justifyContent:'flex-end'}}><button onClick={()=>setPreview(null)} style={{background:'transparent',border:'1px solid '+B,borderRadius:8,padding:'8px 18px',cursor:'pointer',color:D1,fontWeight:700,fontSize:13}}>Cancelar</button><button onClick={confirmarImport} style={{background:G,border:'none',borderRadius:8,padding:'8px 18px',cursor:'pointer',color:'#000',fontWeight:700,fontSize:13}}>✅ Confirmar Importação</button></div>
+        <div style={{display:'flex',gap:10,marginTop:12,justifyContent:'flex-end'}}><button onClick={()=>setPreview(null)} style={{background:'transparent',border:'1px solid '+B,borderRadius:8,padding:'8px 18px',cursor:'pointer',color:D1,fontWeight:700,fontSize:13}}>Cancelar</button><button onClick={confirmarImport} style={{background:G,border:'none',borderRadius:8,padding:'8px 18px',cursor:'pointer',color:'#000',fontWeight:700,fontSize:13}}>Confirmar Importação</button></div>
       </div>}
-      {importMsg&&<div style={{background:importMsg.type==='ok'?G+'18':R+'18',border:'1px solid '+(importMsg.type==='ok'?G:R)+'40',borderRadius:10,padding:14}}><div style={{color:importMsg.type==='ok'?G:R,fontWeight:700,fontSize:13}}>{importMsg.type==='ok'?'✅':'❌'} {importMsg.text}</div></div>}
+      {importMsg&&<div style={{background:importMsg.type==='ok'?G+'18':R+'18',border:'1px solid '+(importMsg.type==='ok'?G:R)+'40',borderRadius:10,padding:14}}><div style={{color:importMsg.type==='ok'?G:R,fontWeight:700,fontSize:13,display:'flex',alignItems:'center',gap:7}}>{importMsg.type==='ok'?<Ico n='check' s={14}/>:<Ico n='alerta' s={14}/>}{importMsg.text}</div></div>}
     </div>
   </div>
 }
@@ -1909,10 +1928,10 @@ function Semen({sedes,user}){
   const botijoOpts=botijoes.map(b=>({v:b.id,l:b.nome}))
   const racaOpts=['Charolês','Caracu','Tabapuã','Nelore','Braford','Brangus','Angus','Hereford','Simmental','Outro'].map(r=>({v:r,l:r}))
   const card={background:CARD,border:'1px solid '+B,borderRadius:12,padding:20}
-  const tabs=[['botijoes','🧊 Botijões'],['palhetas','🧬 Palhetas'],['saidas','📤 Saídas']]
+  const tabs=[['botijoes','Botijões'],['palhetas','Palhetas'],['saidas','Saídas']]
 
   return <div>
-    <SH title='🧊 Controle de Sêmen' action={canEdit&&<div style={{display:'flex',gap:8}}>
+    <SH title='Controle de Sêmen' icon='semen' action={canEdit&&<div style={{display:'flex',gap:8}}>
       {tab==='botijoes'&&<Btn onClick={()=>{setFormBot(blankBot);setSel(null);setModal('bot')}}>+ Novo Botijão</Btn>}
       {tab==='palhetas'&&<Btn onClick={()=>{setFormPal(blankPal);setSel(null);setModal('pal')}}>+ Nova Palheta</Btn>}
       {tab==='saidas'&&<Btn onClick={()=>{setFormSaida(blankSaida);setSel(null);setModalSaida('new')}}>+ Registrar Saída</Btn>}
@@ -1920,10 +1939,10 @@ function Semen({sedes,user}){
 
     {/* Cards resumo */}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:20}}>
-      <StatCard icon='🧊' label='Botijões' value={botijoes.length} color={BL}/>
-      <StatCard icon='🧬' label='Touros' value={totalTouros} color={Y}/>
-      <StatCard icon='💉' label='Doses Disponíveis' value={totalDoses} color={G}/>
-      <StatCard icon='📤' label='Saídas Registradas' value={saidas.length} color={PU}/>
+      <StatCard icon='semen' label='Botijões' value={botijoes.length} color={BL}/>
+      <StatCard icon='rebanho' label='Touros' value={totalTouros} color={Y}/>
+      <StatCard icon='seringa' label='Doses Disponíveis' value={totalDoses} color={G}/>
+      <StatCard icon='upload' label='Saídas Registradas' value={saidas.length} color={PU}/>
     </div>
 
     {/* Tabs */}
@@ -1945,7 +1964,7 @@ function Semen({sedes,user}){
           return <div key={b.id} style={{background:CARD,border:'1px solid '+B,borderRadius:14,padding:20,borderTop:'3px solid '+BL}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
               <div style={{display:'flex',alignItems:'center',gap:10}}>
-                <div style={{fontSize:32}}>🧊</div>
+                <div style={{color:BL,display:'flex'}}><Ico n='semen' s={32}/></div>
                 <div><div style={{color:TX,fontWeight:800,fontSize:16}}>{b.nome}</div><div style={{color:D2,fontSize:12,marginTop:2}}>{sede?.nome||'-'}</div></div>
               </div>
               {canEdit&&<div style={{display:'flex',alignItems:'center',gap:8}}><input type='checkbox' checked={marcado} onChange={()=>toggleOne(b.id)} style={{width:16,height:16,accentColor:Y,cursor:'pointer'}}/><ActBtns onEdit={()=>{setSel(b);setFormBot({nome:b.nome,sedeId:b.sedeId,obs:b.obs||''});setModal('bot');}} onDel={()=>{setSel(b);setModal('del_bot');}}/></div>}
@@ -2075,7 +2094,7 @@ function Semen({sedes,user}){
           <Inp label='Destino / Lote' value={formSaida.destino} onChange={v=>fsv({destino:v})} ph='Ex: Lote A, Vaca 2526'/>
         </div>
         <Inp label='Observações' value={formSaida.obs} onChange={v=>fsv({obs:v})} ph='Ex: Protocolo IATF dia 1'/>
-        {palSel&&Number(formSaida.quantidade)>palDisponivel&&<div style={{background:R+'18',border:'1px solid '+R+'40',borderRadius:8,padding:'10px 14px',color:R,fontSize:13,fontWeight:600}}>⚠️ Quantidade maior que o estoque disponível ({palDisponivel} doses)</div>}
+        {palSel&&Number(formSaida.quantidade)>palDisponivel&&<div style={{background:R+'18',border:'1px solid '+R+'40',borderRadius:8,padding:'10px 14px',color:R,fontSize:13,fontWeight:600,display:'flex',alignItems:'center',gap:7}}><Ico n='alerta' s={15}/>Quantidade maior que o estoque disponível ({palDisponivel} doses)</div>}
         <MFooter onCancel={()=>{setModalSaida(null);setFormSaida(blankSaida);setSel(null);}} onSave={salvarSaida} label={modalSaida==='edit'?'Salvar Saída':'Confirmar Saída'} disabled={!formSaida.palhetaId||!formSaida.quantidade||!formSaida.data||Number(formSaida.quantidade)>Number(palDisponivel||0)}/>
       </div>
     </Modal>}
@@ -2162,14 +2181,14 @@ function Vendas({animais,sedes,user}){
   function toggleVisible(){setSelected(p=>allVisibleSelected?p.filter(id=>!visibleIds.includes(id)):[...new Set([...p,...visibleIds])]);}
   const checkStyle={width:16,height:16,accentColor:Y,cursor:'pointer'}
   const formBody=<div style={{display:'flex',flexDirection:'column',gap:13}}>
-    <div style={{background:BL+'15',border:'1px solid '+BL+'30',borderRadius:9,padding:'8px 13px',color:BL,fontSize:12,fontWeight:700}}>🐂 ANIMAL</div>
+    <div style={{background:BL+'15',border:'1px solid '+BL+'30',borderRadius:9,padding:'8px 13px',color:BL,fontSize:12,fontWeight:700,display:'flex',alignItems:'center',gap:7}}><Ico n='rebanho' s={14}/>ANIMAL</div>
     <Inp label='Animal' value={form.animalId} onChange={v=>fv({animalId:v})} opts={[{v:'',l:'Selecione o animal...'},...animaisAtivos.map(a=>({v:a.id,l:a.brinco+(a.nome?' — '+a.nome:'')+' ('+(a.especie||'Bovino')+', '+a.categoria+', '+a.raca+')'}))]}/>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
       <Inp label='Data da Venda' value={form.data} onChange={v=>fv({data:v})} type='date'/>
       <Inp label='Valor (R$)' value={form.valor} onChange={v=>fv({valor:v})} type='number' ph='0,00'/>
       <Inp label='Peso na Venda (kg)' value={form.peso} onChange={v=>fv({peso:v})} type='number' ph='0'/>
     </div>
-    <div style={{background:Y+'15',border:'1px solid '+Y+'30',borderRadius:9,padding:'8px 13px',color:Y,fontSize:12,fontWeight:700,marginTop:4}}>👤 DADOS DO COMPRADOR</div>
+    <div style={{background:Y+'15',border:'1px solid '+Y+'30',borderRadius:9,padding:'8px 13px',color:Y,fontSize:12,fontWeight:700,marginTop:4,display:'flex',alignItems:'center',gap:7}}><Ico n='usuarios' s={14}/>DADOS DO COMPRADOR</div>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
       <Inp label='Nome do Comprador' value={form.compradorNome} onChange={v=>fv({compradorNome:v})} ph='Nome completo'/>
       <Inp label='CPF / CNPJ' value={form.compradorCpf} onChange={v=>fv({compradorCpf:v})} ph='000.000.000-00'/>
@@ -2182,12 +2201,12 @@ function Vendas({animais,sedes,user}){
     <Inp label='Observações (NF, GTA, etc.)' value={form.obs} onChange={v=>fv({obs:v})} ph='Ex: NF 1234, GTA nº 5678'/>
   </div>
   return <div>
-    <SH title='💲 Vendas de Animais' action={canEdit&&<Btn onClick={()=>{setForm(blank);setModal('new')}}>+ Registrar Venda</Btn>}/>
+    <SH title='Vendas de Animais' icon='vendas' action={canEdit&&<Btn onClick={()=>{setForm(blank);setModal('new')}}>+ Registrar Venda</Btn>}/>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:12,marginBottom:20}}>
-      <StatCard icon='💲' label='Total de Vendas' value={rows.length} color={G}/>
-      <StatCard icon='💰' label='Receita Total' value={fmtR(totalRec)} color={Y}/>
-      <StatCard icon='🐂' label='Animais Vendidos' value={[...new Set(rows.map(v=>v.animalId).filter(Boolean))].length} color={BL}/>
-      <StatCard icon='⚖️' label='Média por Animal' value={rows.length?fmtR(totalRec/rows.length):fmtR(0)} color={PU}/>
+      <StatCard icon='vendas' label='Total de Vendas' value={rows.length} color={G}/>
+      <StatCard icon='financeiro' label='Receita Total' value={fmtR(totalRec)} color={Y}/>
+      <StatCard icon='rebanho' label='Animais Vendidos' value={[...new Set(rows.map(v=>v.animalId).filter(Boolean))].length} color={BL}/>
+      <StatCard icon='balanca' label='Média por Animal' value={rows.length?fmtR(totalRec/rows.length):fmtR(0)} color={PU}/>
     </div>
     {canEdit&&<div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <button onClick={toggleVisible} disabled={rows.length===0} style={{background:allVisibleSelected?Y+'18':CARD2,border:'1px solid '+(allVisibleSelected?Y:B),borderRadius:9,padding:'9px 14px',fontSize:13,color:allVisibleSelected?Y:D1,fontWeight:700,cursor:rows.length===0?'not-allowed':'pointer'}}>{allVisibleSelected?'Desmarcar todos':'Selecionar todos'}</button>
@@ -2209,7 +2228,7 @@ function Vendas({animais,sedes,user}){
     </div>
     {modal==='new'&&<Modal title='Registrar Venda de Animal' onClose={()=>setModal(null)} wide>
       {formBody}
-      <div style={{background:G+'10',border:'1px solid '+G+'30',borderRadius:8,padding:'10px 14px',margin:'10px 0',fontSize:12,color:G,fontWeight:600}}>✅ Ao confirmar: status do animal vira "Vendido" e a receita é lançada no Financeiro automaticamente.</div>
+      <div style={{background:G+'10',border:'1px solid '+G+'30',borderRadius:8,padding:'10px 14px',margin:'10px 0',fontSize:12,color:G,fontWeight:600,display:'flex',alignItems:'center',gap:7}}><Ico n='check' s={14}/>Ao confirmar: status do animal vira "Vendido" e a receita é lançada no Financeiro automaticamente.</div>
       <MFooter onCancel={()=>setModal(null)} onSave={salvarNovo} label='Confirmar Venda' disabled={!form.animalId||!form.valor||!form.data||!form.compradorNome}/>
     </Modal>}
     {modal==='edit'&&sel&&<Modal title='Editar Venda' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarEdit} disabled={!form.animalId||!form.valor||!form.data||!form.compradorNome}/></Modal>}
@@ -2227,21 +2246,62 @@ function Vendas({animais,sedes,user}){
   </div>
 }
 
+function Ico({n,s}){const P={
+dashboard:<><rect x='3' y='3' width='7' height='9' rx='1'/><rect x='14' y='3' width='7' height='5' rx='1'/><rect x='14' y='12' width='7' height='9' rx='1'/><rect x='3' y='16' width='7' height='5' rx='1'/></>,
+graficos:<><line x1='6' y1='20' x2='6' y2='14'/><line x1='12' y1='20' x2='12' y2='9'/><line x1='18' y1='20' x2='18' y2='4'/></>,
+rebanho:<><path d='M3 4c0 4 1.8 6.4 4 7.6'/><path d='M21 4c0 4-1.8 6.4-4 7.6'/><circle cx='12' cy='14' r='5.5'/><path d='M9.5 16.6c.8.7 1.6 1 2.5 1s1.7-.3 2.5-1'/></>,
+reproducao:<><path d='M10 2.5h4'/><path d='M10 2.5v5.2L4.6 18.5A2.2 2.2 0 0 0 6.6 21.5h10.8a2.2 2.2 0 0 0 2-2.9L14 7.7V2.5'/><path d='M7.5 14h9'/></>,
+manejos:<><path d='M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1'/><path d='M8 15v1.5A5.5 5.5 0 0 0 13.5 22a5.5 5.5 0 0 0 5.5-5.5V13'/><circle cx='19' cy='10' r='2.5'/></>,
+semen:<><line x1='12' y1='3' x2='12' y2='21'/><line x1='4.2' y1='7.5' x2='19.8' y2='16.5'/><line x1='19.8' y1='7.5' x2='4.2' y2='16.5'/></>,
+financeiro:<><rect x='2.5' y='6' width='19' height='12' rx='2'/><circle cx='12' cy='12' r='2.6'/><path d='M6 12h.01M18 12h.01'/></>,
+clientes:<><path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M22 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/></>,
+vendas:<><circle cx='12' cy='12' r='9.2'/><path d='M15.5 9.2c-.6-.9-1.8-1.4-3.5-1.4-2 0-3.4 1-3.4 2.4 0 3.4 6.9 1.8 6.9 5 0 1.4-1.5 2.4-3.5 2.4-1.8 0-3.1-.6-3.8-1.6'/><path d='M12 5.8v12.4'/></>,
+estoque:<><path d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/><path d='m3.3 7 8.7 5 8.7-5'/><path d='M12 22V12'/></>,
+agenda:<><rect x='3' y='4.5' width='18' height='17' rx='2'/><line x1='16' y1='2.5' x2='16' y2='6.5'/><line x1='8' y1='2.5' x2='8' y2='6.5'/><line x1='3' y1='10' x2='21' y2='10'/></>,
+sedes:<><path d='M20 10.2c0 5.6-8 11.8-8 11.8s-8-6.2-8-11.8a8 8 0 0 1 16 0Z'/><circle cx='12' cy='10' r='3'/></>,
+excel:<><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M3 9h18'/><path d='M3 15h18'/><path d='M9 3v18'/><path d='M15 3v18'/></>,
+ia:<><path d='M12 3.5 13.8 9l5.4 1.9-5.4 1.9L12 18.3l-1.8-5.5L4.8 10.9 10.2 9z'/><path d='M18.8 15.8l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z'/></>,
+usuarios:<><circle cx='12' cy='8' r='4'/><path d='M4.5 21c.8-3.8 3.8-5.5 7.5-5.5s6.7 1.7 7.5 5.5'/></>,
+auditoria:<><path d='M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11z'/><path d='M14 2.5v6h6'/><path d='M16 13H8'/><path d='M16 17H8'/></>,
+alta:<><path d='M3 17l6-6 4 4 8-8'/><path d='M14 7h7v7'/></>,
+baixa:<><path d='M3 7l6 6 4-4 8 8'/><path d='M14 17h7v-7'/></>,
+recibo:<><path d='M5 3h14v18l-2.3-1.6L14.4 21l-2.4-1.6L9.6 21l-2.3-1.6L5 21z'/><path d='M9 8h6'/><path d='M9 12h6'/></>,
+pill:<><path d='m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z'/><path d='m8.5 8.5 7 7'/></>,
+alerta:<><path d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'/><path d='M12 9v4'/><path d='M12 17h.01'/></>,
+seringa:<><path d='M18 2l4 4'/><path d='M17 7l3-3'/><path d='M19 9 8.7 19.3a2.4 2.4 0 0 1-3.4 0l-.6-.6a2.4 2.4 0 0 1 0-3.4L15 5'/><path d='m9 11 4 4'/><path d='m5 19-3 3'/></>,
+casa:<><path d='m3 10.5 9-7 9 7'/><path d='M5 9.5V21h14V9.5'/><path d='M10 21v-6h4v6'/></>,
+loja:<><path d='M4 7l1.5-4h13L20 7'/><path d='M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0A3 3 0 0 1 4 10V7z'/><path d='M5 12v9h14v-9'/><path d='M9 21v-5h6v5'/></>,
+troca:<><path d='M17 3l4 4-4 4'/><path d='M21 7H8a5 5 0 0 0-5 5'/><path d='M7 21l-4-4 4-4'/><path d='M3 17h13a5 5 0 0 0 5-5'/></>,
+lista:<><rect x='5' y='4' width='14' height='17' rx='2'/><path d='M9 4.5a3 3 0 0 1 6 0'/><path d='M9 11h6'/><path d='M9 15h4'/></>,
+carro:<><path d='M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 12 10s-6.7.6-8.5 1.1C2.7 11.3 2 12.1 2 13v3c0 .6.4 1 1 1h2'/><circle cx='7' cy='17' r='2'/><path d='M9 17h6'/><circle cx='17' cy='17' r='2'/></>,
+check:<><circle cx='12' cy='12' r='9.2'/><path d='m8.5 12.2 2.4 2.4 4.6-5'/></>,
+dna:<><path d='M8 3c0 6 8 6 8 12'/><path d='M16 3c0 6-8 6-8 12'/><path d='M8.5 7h7'/><path d='M9.8 12h4.4'/><path d='M8.5 17h7'/></>,
+balanca:<><path d='M12 3v18'/><path d='M8 21h8'/><path d='M12 6H5m7 0h7'/><path d='M5 6 2.5 12a3.5 3.5 0 0 0 5 0L5 6z'/><path d='M19 6l-2.5 6a3.5 3.5 0 0 0 5 0L19 6z'/></>,
+lapis:<><path d='M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/></>,
+lixeira:<><path d='M3 6h18'/><path d='M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6M14 11v6'/></>,
+download:<><path d='M12 3v12'/><path d='m7 10 5 5 5-5'/><path d='M5 21h14'/></>,
+upload:<><path d='M12 15V3'/><path d='m7 8 5-5 5 5'/><path d='M5 21h14'/></>,
+pasta:<><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></>,
+mapa:<><path d='M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z'/><path d='M9 4v14'/><path d='M15 6v14'/></>,
+chevD:<><path d='m9 5 7 7-7 7'/></>,
+chevE:<><path d='m15 5-7 7 7 7'/></>};
+return <svg width={s||19} height={s||19} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' style={{flexShrink:0}}>{P[n]||P.dashboard}</svg>}
+
 const NAV=[
-  {id:'dashboard',icon:'📊',label:'Dashboard',g:'Principal'},
-  {id:'graficos',icon:'📈',label:'Graficos',g:'Principal'},
-  {id:'rebanho',icon:'🐂',label:'Rebanho',g:'Zootecnia'},
-  {id:'reproducao',icon:'🔬',label:'Reproducao',g:'Zootecnia'},
-  {id:'manejos',icon:'🩺',label:'Manejos',g:'Zootecnia'},
-  {id:'semen',icon:'🧊',label:'Controle de Sêmen',g:'Zootecnia'},
-  {id:'financeiro',icon:'💰',label:'Financeiro',g:'Gestao'},
-  {id:'clientes',icon:'👥',label:'Clientes/Fornecedores',g:'Gestao'},
-  {id:'vendas',icon:'💲',label:'Vendas',g:'Gestao'},
-  {id:'estoque',icon:'📦',label:'Estoque',g:'Gestao'},
-  {id:'agenda',icon:'📅',label:'Agenda',g:'Gestao'},
-  {id:'sedes',icon:'🗺️',label:'Sedes',g:'Config'},
-  {id:'excel',icon:'📂',label:'Importar/Exportar',g:'Config'},
-  {id:'ia',icon:'🤖',label:'IA e Relatorios',g:'Config'},
+  {id:'dashboard',icon:'dashboard',label:'Dashboard',g:'Principal'},
+  {id:'graficos',icon:'graficos',label:'Gráficos',g:'Principal'},
+  {id:'rebanho',icon:'rebanho',label:'Rebanho',g:'Zootecnia'},
+  {id:'reproducao',icon:'reproducao',label:'Reprodução',g:'Zootecnia'},
+  {id:'manejos',icon:'manejos',label:'Manejos',g:'Zootecnia'},
+  {id:'semen',icon:'semen',label:'Controle de Sêmen',g:'Zootecnia'},
+  {id:'financeiro',icon:'financeiro',label:'Financeiro',g:'Gestão'},
+  {id:'clientes',icon:'clientes',label:'Clientes/Fornecedores',g:'Gestão'},
+  {id:'vendas',icon:'vendas',label:'Vendas',g:'Gestão'},
+  {id:'estoque',icon:'estoque',label:'Estoque',g:'Gestão'},
+  {id:'agenda',icon:'agenda',label:'Agenda',g:'Gestão'},
+  {id:'sedes',icon:'sedes',label:'Sedes',g:'Config'},
+  {id:'excel',icon:'excel',label:'Importar/Exportar',g:'Config'},
+  {id:'ia',icon:'ia',label:'IA e Relatórios',g:'Config'},
 ]
 
 // ── APP ───────────────────────────────────────────────────
@@ -2250,6 +2310,7 @@ export default function App(){
   const [email,setEmail]=useState(''),[senha,setSenha]=useState(''),[err,setErr]=useState('')
   const [authReady,setAuthReady]=useState(false),[loginLoad,setLoginLoad]=useState(false)
   const [mod,setMod]=useState('dashboard'),[col,setCol]=useState(false)
+  useEffect(()=>{function onR(){if(window.innerWidth<820)setCol(true)}onR();window.addEventListener('resize',onR);return ()=>window.removeEventListener('resize',onR)},[])
   const dataEnabled=!!user
   const {rows:sedes,loading:loadSedes}=useTable('sedes',dataEnabled)
   const {rows:animais}=useTable('animais',dataEnabled)
@@ -2323,43 +2384,53 @@ export default function App(){
     setUser(null);setSenha('');setMod('dashboard')
   }
 
-  if(!authReady)return <div style={{minHeight:'100vh',background:BG,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'system-ui,sans-serif',color:D1}}><style>{`*{box-sizing:border-box}@keyframes spin{to{transform:rotate(360deg)}}`}</style><Loading/></div>
+  if(!authReady)return <div style={{minHeight:'100vh',background:LG.bg,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:"'Inter',system-ui,sans-serif",color:LG.d1}}><style>{`*{box-sizing:border-box}@keyframes spin{to{transform:rotate(360deg)}}`}</style><Loading/></div>
 
-  if(!user) return <div style={{minHeight:'100vh',background:BG,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'system-ui,sans-serif'}}>
-    <style>{`*{box-sizing:border-box}input,select{outline:none}@keyframes spin{to{transform:rotate(360deg)}}`}</style>
-    <div style={{width:400,padding:'44px 40px',background:CARD,borderRadius:20,border:'1px solid '+B,boxShadow:'0 32px 100px rgba(0,0,0,0.7)'}}>
-      <div style={{display:'flex',justifyContent:'center',marginBottom:28}}><div style={{textAlign:'center'}}><Logo/><div style={{color:G,fontSize:11,fontWeight:700,letterSpacing:2.5,marginTop:6,textTransform:'uppercase'}}>Sistema de Gestao Rural</div></div></div>
-      <div style={{height:1,background:B,marginBottom:24}}/>
-      <div style={{color:TX,fontWeight:700,fontSize:16,textAlign:'center',marginBottom:4}}>Bem-vindo de volta</div>
-      <div style={{color:D2,fontSize:13,textAlign:'center',marginBottom:22}}>Faca login para acessar o sistema</div>
-      <div style={{display:'flex',flexDirection:'column',gap:13}}>
-        <Inp label='E-mail' value={email} onChange={setEmail} type='email' ph='seu@email.com'/>
-        <Inp label='Senha' value={senha} onChange={setSenha} type='password' ph='********'/>
-        {err&&<div style={{color:R,fontSize:12,textAlign:'center',background:R+'15',borderRadius:7,padding:'8px'}}>{err}</div>}
-        <button onClick={login} disabled={loginLoad} style={{background:Y,color:'#000',border:'none',borderRadius:10,padding:'13px',fontWeight:800,fontSize:14,cursor:loginLoad?'not-allowed':'pointer',marginTop:4,opacity:loginLoad?0.55:1}}>{loginLoad?'Entrando...':'Entrar no Sistema'}</button>
+  if(!user) return <div style={{minHeight:'100vh',background:'radial-gradient(1200px 620px at 50% -10%, #17402E 0%, '+LG.bg+' 55%)',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:"'Inter',system-ui,sans-serif",padding:20}}>
+    <style>{`*{box-sizing:border-box}input,select{outline:none}input::placeholder{color:#5F7A6C}@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    <div style={{width:'100%',maxWidth:400,padding:'42px 36px',background:LG.card,borderRadius:20,border:'1px solid '+LG.border,boxShadow:'0 32px 100px rgba(0,0,0,0.6)'}}>
+      <div style={{textAlign:'center',marginBottom:26}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:16,marginBottom:16}}>
+          <div style={{background:'radial-gradient(circle, rgba(201,162,39,0.16) 0%, rgba(201,162,39,0) 70%)',padding:'2px 6px',display:'flex'}}>
+            <img src='/logo-cabanha.png' alt='Cabanha Pagliosa' style={{height:52,width:'auto'}}/>
+          </div>
+          <div style={{width:1,height:40,background:LG.border}}/>
+          <img src='/logo-angelo.png' alt='Angelo Pagliosa' style={{height:36,width:'auto'}}/>
+        </div>
+        <div style={{color:LG.tx,fontSize:27,fontWeight:800,letterSpacing:-0.5,lineHeight:1}}>Pecuár<span style={{color:LG.gold}}>IA</span></div>
+        <div style={{color:LG.d2,fontSize:10,fontWeight:700,letterSpacing:3,marginTop:7,textTransform:'uppercase'}}>Gestão Rural Integrada</div>
+        <div style={{width:44,height:2,background:LG.gold,borderRadius:2,margin:'16px auto 0'}}/>
       </div>
-      <div style={{marginTop:16,padding:12,background:CARD2,borderRadius:10,border:'1px solid '+B,fontSize:11,color:D2}}>
-        <div style={{fontWeight:700,color:D1,marginBottom:4}}>Login seguro</div>
-        <div>Crie o usuario em Supabase Auth e vincule o Auth User ID no perfil do sistema.</div>
+      <div style={{color:LG.tx,fontWeight:700,fontSize:16,textAlign:'center',marginBottom:4}}>Bem-vindo de volta</div>
+      <div style={{color:LG.d2,fontSize:13,textAlign:'center',marginBottom:22}}>Faça login para acessar o sistema</div>
+      <div style={{display:'flex',flexDirection:'column',gap:13}}>
+        <LInp label='E-mail' value={email} onChange={setEmail} type='email' ph='seu@email.com'/>
+        <LInp label='Senha' value={senha} onChange={setSenha} type='password' ph='********' eye/>
+        {err&&<div style={{color:'#fca5a5',fontSize:12.5,textAlign:'center',background:'rgba(239,68,68,0.12)',border:'1px solid rgba(239,68,68,0.35)',borderRadius:8,padding:'9px'}}>{err}</div>}
+        <button onClick={login} disabled={loginLoad} style={{background:LG.gold,color:'#14231B',border:'none',borderRadius:10,padding:'13px',fontWeight:800,fontSize:14.5,letterSpacing:0.3,cursor:loginLoad?'not-allowed':'pointer',marginTop:4,opacity:loginLoad?0.55:1}}>{loginLoad?'Entrando...':'Entrar no sistema'}</button>
+      </div>
+      <div style={{marginTop:24,textAlign:'center',color:LG.d2,fontSize:11,lineHeight:1.7}}>
+        <div>Acesso restrito aos usuários autorizados</div>
+        <div>Cabanha Pagliosa · Palmas/PR</div>
       </div>
     </div>
   </div>
 
   const isAdminUser=['admin','administrador'].includes(user.perfil)
-  const navItems=[...NAV,...(isAdminUser?[{id:'usuarios',icon:'👥',label:'Usuarios',g:'Config'},{id:'auditoria',icon:'🧾',label:'Auditoria',g:'Config'}]:[]) ]
+  const navItems=[...NAV,...(isAdminUser?[{id:'usuarios',icon:'usuarios',label:'Usuários',g:'Config'},{id:'auditoria',icon:'auditoria',label:'Auditoria',g:'Config'}]:[]) ]
   const groups=navItems.reduce((acc,n)=>{if(!acc.includes(n.g))acc.push(n.g);return acc;},[])
   const curNav=navItems.find(n=>n.id===mod)||{icon:'',label:''}
   const critCount=estoque.filter(e=>e.quantidade<=e.minimo).length
 
-  return <div style={{minHeight:'100vh',background:BG,display:'flex',fontFamily:'system-ui,sans-serif',color:TX}}>
-    <style>{`*{box-sizing:border-box}input,select{outline:none}::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:${B};border-radius:3px}@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+  return <div style={{minHeight:'100vh',background:BG,display:'flex',fontFamily:"'Inter',system-ui,sans-serif",color:TX}}>
+    <style>{`*{box-sizing:border-box}input,select{outline:none}button,input,select,textarea{font-family:inherit}::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:${B};border-radius:3px}@keyframes spin{to{transform:rotate(360deg)}}input:focus,select:focus,textarea:focus{border-color:#C9A227 !important;box-shadow:0 0 0 3px rgba(201,162,39,0.18)}button{transition:filter 0.15s ease}button:hover{filter:brightness(1.09)}`}</style>
     <div style={{width:col?58:222,background:CARD,borderRight:'1px solid '+B,display:'flex',flexDirection:'column',transition:'width 0.22s',flexShrink:0,overflow:'hidden'}}>
-      <div style={{padding:col?'13px 10px':'18px 16px',borderBottom:'1px solid '+B,display:'flex',alignItems:'center',justifyContent:'center',minHeight:68,background:BG}}><Logo small={col}/></div>
+      <div style={{padding:col?'13px 10px':'18px 16px',borderBottom:'1px solid '+B,display:'flex',alignItems:'center',justifyContent:'center',minHeight:68,background:BG}}>{col?<img src='/logo-cabanha.png' alt='Cabanha Pagliosa' style={{height:30,width:'auto'}}/>:<div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:10}}><img src='/logo-cabanha.png' alt='Cabanha Pagliosa' style={{height:34,width:'auto'}}/><div><div style={{color:TX,fontSize:17,fontWeight:800,lineHeight:1}}>Pecuár<span style={{color:Y}}>IA</span></div><div style={{color:D2,fontSize:8,letterSpacing:2.5,fontWeight:700,marginTop:3}}>GESTÃO RURAL</div></div></div>}</div>
       <nav style={{flex:1,padding:'10px 7px',overflowY:'auto',overflowX:'hidden'}}>
-        {groups.map(g=><div key={g}>{!col&&<div style={{color:D3,fontSize:9,fontWeight:800,textTransform:'uppercase',letterSpacing:1,padding:'12px 10px 5px'}}>{g}</div>}{navItems.filter(n=>n.g===g).map(n=>{const active=mod===n.id;return <button key={n.id} onClick={()=>setMod(n.id)} title={col?n.label:''} style={{display:'flex',alignItems:'center',gap:10,padding:col?'10px':'9px 11px',borderRadius:9,border:'none',cursor:'pointer',width:'100%',background:active?Y+'18':'transparent',color:active?Y:D1,fontWeight:active?700:500,fontSize:13,transition:'all 0.15s',marginBottom:2,justifyContent:col?'center':'flex-start',whiteSpace:'nowrap',overflow:'hidden'}}><span style={{fontSize:17,flexShrink:0}}>{n.icon}</span>{!col&&<span>{n.label}</span>}{!col&&active&&<div style={{width:4,height:4,borderRadius:'50%',background:Y,marginLeft:'auto',flexShrink:0}}/>}</button>})}</div>)}
+        {groups.map(g=><div key={g}>{!col&&<div style={{color:D3,fontSize:9,fontWeight:800,textTransform:'uppercase',letterSpacing:1,padding:'12px 10px 5px'}}>{g}</div>}{navItems.filter(n=>n.g===g).map(n=>{const active=mod===n.id;return <button key={n.id} onClick={()=>setMod(n.id)} title={col?n.label:''} style={{display:'flex',alignItems:'center',gap:10,padding:col?'10px':'9px 11px',borderRadius:9,border:'none',cursor:'pointer',width:'100%',background:active?Y+'18':'transparent',color:active?Y:D1,fontWeight:active?700:500,fontSize:13,transition:'all 0.15s',marginBottom:2,justifyContent:col?'center':'flex-start',whiteSpace:'nowrap',overflow:'hidden'}}><span style={{display:'flex',alignItems:'center',flexShrink:0}}><Ico n={n.icon}/></span>{!col&&<span>{n.label}</span>}{!col&&active&&<div style={{width:4,height:4,borderRadius:'50%',background:Y,marginLeft:'auto',flexShrink:0}}/>}</button>})}</div>)}
       </nav>
       <div style={{padding:'10px 7px',borderTop:'1px solid '+B}}>
-        <button onClick={()=>setCol(!col)} style={{width:'100%',padding:'8px',background:'transparent',border:'1px solid '+B,color:D2,cursor:'pointer',fontSize:13,borderRadius:8}}>{col?'▶':'◀'}</button>
+        <button onClick={()=>setCol(!col)} style={{width:'100%',padding:'8px',background:'transparent',border:'1px solid '+B,color:D2,cursor:'pointer',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center'}}>{col?<Ico n='chevD' s={13}/>:<Ico n='chevE' s={13}/>}</button>
         {!col&&<div style={{padding:'10px 12px 4px'}}>
           <div style={{display:'flex',alignItems:'center',gap:8}}><div style={{width:30,height:30,borderRadius:8,background:Y+'18',border:'1px solid '+Y+'40',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:Y,fontSize:14}}>{user.nome?.charAt(0)}</div><div><div style={{color:TX,fontSize:12,fontWeight:700}}>{user.nome?.split(' ')[0]}</div><div style={{color:D2,fontSize:10,textTransform:'capitalize'}}>{user.perfil}</div></div></div>
           <button onClick={logout} style={{marginTop:8,color:R,background:'none',border:'none',cursor:'pointer',fontSize:11,padding:0,fontWeight:600}}>Sair</button>
@@ -2368,12 +2439,12 @@ export default function App(){
     </div>
     <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
       <div style={{height:58,background:CARD,borderBottom:'1px solid '+B,display:'flex',alignItems:'center',padding:'0 26px',gap:12,flexShrink:0}}>
-        <div style={{flex:1}}><div style={{color:TX,fontWeight:700,fontSize:15}}>{curNav.icon} {curNav.label}</div><div style={{color:D2,fontSize:11,marginTop:1}}>Cabanha Pagliosa - {user.nome}</div></div>
+        <div style={{flex:1}}><div style={{color:TX,fontWeight:700,fontSize:15,display:'flex',alignItems:'center',gap:8}}><Ico n={curNav.icon} s={18}/><span>{curNav.label}</span></div><div style={{color:D2,fontSize:11,marginTop:1}}>Cabanha Pagliosa - {user.nome}</div></div>
         {user.authModo==='legacy'&&<div style={{background:Y+'15',border:'1px solid '+Y+'35',borderRadius:8,padding:'5px 11px',fontSize:11,color:Y,fontWeight:700}}>Login antigo: vincule no Supabase Auth antes de ativar RLS</div>}
         {critCount>0&&<div style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:8,padding:'5px 11px',fontSize:11,color:R,fontWeight:700}}>{critCount} item(s) critico(s)</div>}
         <div style={{width:34,height:34,borderRadius:9,background:Y+'18',border:'1px solid '+Y+'40',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:Y,fontSize:14}}>{user.nome?.charAt(0)}</div>
       </div>
-      <div style={{flex:1,overflow:'auto',padding:'26px 28px'}}>
+      <div style={{flex:1,overflow:'auto',padding:col?'20px 14px':'26px 28px'}}>
         {mod==='dashboard'&&<Dashboard animais={animais} financeiro={financeiro} estoque={estoque} manejos={manejos} agenda={agenda} sedes={sedes}/>}
         {mod==='graficos'&&<Graficos animais={animais} financeiro={financeiro} reproducao={reproducao} manejos={manejos} sedes={sedes}/>}
         {mod==='rebanho'&&<Rebanho sedes={sedes} user={user}/>}
@@ -2387,7 +2458,7 @@ export default function App(){
         {mod==='agenda'&&<Agenda sedes={sedes}/>}
         {mod==='sedes'&&<Sedes user={user}/>}
         {mod==='excel'&&<ExcelPanel sedes={sedes}/>}
-        {mod==='ia'&&<div style={{height:'calc(100vh - 80px)',display:'flex',flexDirection:'column'}}><div style={{color:TX,fontWeight:800,fontSize:20,marginBottom:18}}>🤖 IA e Relatorios</div><div style={{flex:1,background:CARD,borderRadius:14,border:'1px solid '+B,padding:20,display:'flex',flexDirection:'column'}}><AIPanel animais={animais} manejos={manejos} estoque={estoque} reproducao={reproducao} financeiro={financeiro}/></div></div>}
+        {mod==='ia'&&<div style={{height:'calc(100vh - 80px)',display:'flex',flexDirection:'column'}}><div style={{color:TX,fontWeight:800,fontSize:20,marginBottom:18,display:'flex',alignItems:'center',gap:9}}><Ico n='ia' s={20}/>IA e Relatórios</div><div style={{flex:1,background:CARD,borderRadius:14,border:'1px solid '+B,padding:20,display:'flex',flexDirection:'column'}}><AIPanel animais={animais} manejos={manejos} estoque={estoque} reproducao={reproducao} financeiro={financeiro}/></div></div>}
         {mod==='usuarios'&&isAdminUser&&<Usuarios sedes={sedes}/>}
         {mod==='auditoria'&&isAdminUser&&<Auditoria/>}
       </div>
