@@ -6,7 +6,34 @@ import * as XLSX from 'xlsx'
 
 const SUPABASE_URL = 'https://ctsjvgkcsyvhgkfqwbjl.supabase.co'
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0c2p2Z2tjc3l2aGdrZnF3YmpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5NDQwMjMsImV4cCI6MjA5MjUyMDAyM30.l2n7p10WU-OkRSDYkOmJB1bkfwkCG1JkGVAJECevzno'
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY)
+const __subs={}
+function invalidateTables(tables){(tables||[]).forEach(t=>{const s=__subs[t];if(s)s.forEach(fn=>{try{fn()}catch(e){}})})}
+const WRITE_TABLES_BY_RPC={
+  registrar_aplicacao_estoque:['estoque','aplicacoes_estoque','manejos'],
+  registrar_saidas_estoque_lote:['estoque','semen_palhetas','semen_saidas'],
+  registrar_login_auditoria:['auditoria'],
+  registrar_auditoria:['auditoria'],
+  registrar_venda_completa:['vendas','animais','financeiro'],
+}
+async function sbFetch(url,options){
+  const res=await fetch(url,options)
+  try{
+    const method=((options&&options.method)||'GET').toUpperCase()
+    if(method!=='GET'&&method!=='HEAD'){
+      const rawUrl=typeof url==='string'?url:((url&&url.url)||'')
+      const parts=new URL(rawUrl).pathname.split('/').filter(Boolean)
+      const idx=parts.indexOf('v1')
+      const kind=idx>=0?parts[idx+1]:null
+      const name=idx>=0?parts[idx+2]:null
+      if(kind==='rpc'&&name)invalidateTables(WRITE_TABLES_BY_RPC[name]||[])
+      else if(kind&&name)invalidateTables([name])
+      else if(kind)invalidateTables([kind])
+      if(!res.ok&&typeof window!=='undefined')window.dispatchEvent(new CustomEvent('pecuaria-write-error',{detail:{status:res.status}}))
+    }
+  }catch(e){}
+  return res
+}
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {global:{fetch:sbFetch}})
 
 const Y='#C9A227',G='#34D399',R='#ef4444',PU='#a78bfa',BL='#38bdf8'
 const BG='#0B241C',CARD='#0F2F24',CARD2='#14382A',B='#1E4D3A',TX='#F2EFE6',D1='#B9CFC4',D2='#7FA08F',D3='#2A5A44'
@@ -102,17 +129,38 @@ const MFooter=({onCancel,onSave,label,disabled})=><div style={{display:'flex',ga
 const DelConfirm=({msg,onCancel,onConfirm})=><div><div style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:10,padding:16,marginBottom:18}}><div style={{color:R,fontWeight:700,marginBottom:6}}>Confirmar exclusao</div><div style={{color:D1,fontSize:13}}>{msg}</div></div><div style={{display:'flex',gap:10,justifyContent:'flex-end'}}><Btn v='gh' onClick={onCancel}>Cancelar</Btn><Btn v='r' onClick={onConfirm}>Excluir</Btn></div></div>
 const ActBtns=({onEdit,onDel})=><div style={{display:'flex',gap:6}}><button onClick={e=>{e.stopPropagation();onEdit();}} style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'8px 11px',cursor:'pointer',color:D1,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lapis' s={14}/></button><button onClick={e=>{e.stopPropagation();onDel();}} style={{background:R+'15',border:'1px solid '+R+'30',borderRadius:9,padding:'8px 11px',cursor:'pointer',color:R,display:'flex',alignItems:'center',justifyContent:'center'}}><Ico n='lixeira' s={14}/></button></div>
 const Loading=()=><div style={{display:'flex',alignItems:'center',justifyContent:'center',height:200,color:D1,fontSize:14,gap:10}}><div style={{width:20,height:20,border:'2px solid '+B,borderTop:'2px solid '+Y,borderRadius:'50%',animation:'spin 0.8s linear infinite'}}/>Carregando...</div>
+function WriteErrorToast(){
+  const [msg,setMsg]=useState('')
+  useEffect(()=>{
+    let t=null,last=0
+    const h=()=>{const now=Date.now();if(now-last<4000)return;last=now;setMsg('Não foi possível salvar a alteração. Verifique a conexão e tente novamente.');clearTimeout(t);t=setTimeout(()=>setMsg(''),5000)}
+    window.addEventListener('pecuaria-write-error',h)
+    return ()=>{window.removeEventListener('pecuaria-write-error',h);clearTimeout(t)}
+  },[])
+  if(!msg)return null
+  return <div style={{position:'fixed',bottom:22,left:'50%',transform:'translateX(-50%)',background:'#7F1D1D',color:'#FECACA',border:'1px solid #EF4444',borderRadius:10,padding:'12px 18px',fontSize:13,fontWeight:600,zIndex:9999,boxShadow:'0 8px 30px rgba(0,0,0,.45)',maxWidth:'92vw',textAlign:'center'}}>{msg}</div>
+}
 
 // ── HOOKS SUPABASE ───────────────────────────────────────
 function useTable(table,enabled=true){
   const [rows,setRows]=useState([])
   const [loading,setLoading]=useState(true)
+  const hasDataRef=useRef(false)
+  const loadRef=useRef(null)
+  loadRef.current=()=>{
+    if(!enabled)return
+    if(!hasDataRef.current)setLoading(true)
+    sb.from(table).select('*').then(({data})=>{if(data){setRows(data);hasDataRef.current=true}setLoading(false)})
+  }
   useEffect(()=>{
-    let alive=true
     if(!enabled){setRows([]);setLoading(false);return}
-    setLoading(true)
-    sb.from(table).select('*').then(({data})=>{if(alive){setRows(data||[]);setLoading(false);}})
-    return ()=>{alive=false}
+    loadRef.current()
+    const fn=()=>loadRef.current()
+    ;(__subs[table]=__subs[table]||new Set()).add(fn)
+    let lastFocus=0
+    const onFocus=()=>{const now=Date.now();if(now-lastFocus>5000){lastFocus=now;loadRef.current()}}
+    window.addEventListener('focus',onFocus)
+    return ()=>{if(__subs[table])__subs[table].delete(fn);window.removeEventListener('focus',onFocus)}
   },[table,enabled])
   async function add(obj){const {data,error}=await sb.from(table).insert([obj]).select();if(error)throw error;if(data)setRows(p=>[...p,data[0]]);}
   async function update(id,obj){const {data,error}=await sb.from(table).update(obj).eq('id',id).select();if(error)throw error;if(data)setRows(p=>p.map(r=>r.id===id?data[0]:r));}
@@ -2148,11 +2196,11 @@ function Vendas({animais,sedes,user}){
   const selectedVisible=visibleIds.filter(id=>selected.includes(id)).length
   const allVisibleSelected=visibleIds.length>0&&selectedVisible===visibleIds.length
   async function salvarNovo(){
-    const obj={id:genId(),...form,valor:Number(form.valor),peso:Number(form.peso)}
-    await add(obj)
-    if(form.animalId)await sb.from('animais').update({status:'Vendido'}).eq('id',form.animalId)
+    const venda={id:genId(),...form,valor:Number(form.valor),peso:Number(form.peso)}
     const animal=animais.find(a=>a.id===form.animalId)
-    await sb.from('financeiro').insert([{id:genId(),tipo:'venda',categoria:'Venda de Animais',descricao:'Venda: '+(animal?.brinco||'')+(animal?.nome?' — '+animal.nome:'')+' ('+(animal?.especie||'Bovino')+')',valor:Number(form.valor),data:form.data,clienteId:''}])
+    const fin={id:genId(),tipo:'venda',categoria:'Venda de Animais',descricao:'Venda: '+(animal?.brinco||'')+(animal?.nome?' — '+animal.nome:'')+' ('+(animal?.especie||'Bovino')+')',valor:Number(form.valor),data:form.data,clienteId:''}
+    const {error}=await sb.rpc('registrar_venda_completa',{p_venda:venda,p_financeiro:fin})
+    if(error){alert('Erro ao registrar a venda: '+error.message);return}
     setModal(null);setForm(blank)
   }
   async function salvarEdit(){await update(sel.id,{...form,valor:Number(form.valor),peso:Number(form.peso)});setModal(null);}
@@ -2463,5 +2511,6 @@ export default function App(){
         {mod==='auditoria'&&isAdminUser&&<Auditoria/>}
       </div>
     </div>
+    <WriteErrorToast/>
   </div>
 }
