@@ -149,8 +149,15 @@ function useTable(table,enabled=true){
   const loadRef=useRef(null)
   loadRef.current=()=>{
     if(!enabled)return
+    try{const c=localStorage.getItem('pecuaria-cache:'+table);if(c){setRows(JSON.parse(c));hasDataRef.current=true;setLoading(false)}}catch(e){}
     if(!hasDataRef.current)setLoading(true)
-    sb.from(table).select('*').then(({data})=>{if(data){setRows(data);hasDataRef.current=true}setLoading(false)})
+    let loadTimer=null
+    if(!hasDataRef.current)loadTimer=setTimeout(()=>setLoading(false),10000)
+    sb.from(table).select('*').then(({data})=>{
+      if(loadTimer)clearTimeout(loadTimer)
+      if(data){setRows(data);hasDataRef.current=true;try{localStorage.setItem('pecuaria-cache:'+table,JSON.stringify(data))}catch(e){}}
+      else{try{const c=localStorage.getItem('pecuaria-cache:'+table);if(c){setRows(JSON.parse(c));hasDataRef.current=true}}catch(e){}}
+      setLoading(false)})
   }
   useEffect(()=>{
     if(!enabled){setRows([]);setLoading(false);return}
@@ -367,6 +374,8 @@ function Rebanho({sedes,user}){
       <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',fontSize:13,color:D1}}>{listaFiltrada.length} animais</div>
       {selected.length>0&&<button onClick={()=>setSelected([])} style={{background:R+'15',border:'1px solid '+R+'35',borderRadius:9,padding:'9px 14px',fontSize:13,color:R,fontWeight:700,cursor:'pointer'}}>{selected.length} selecionado(s) - limpar</button>}
     </div>
+    {typeof navigator!=='undefined'&&navigator.onLine===false&&rows.length>0&&<div style={{color:D2,fontSize:12,marginBottom:12}}>Modo offline — mostrando os dados salvos neste aparelho</div>}
+    {typeof navigator!=='undefined'&&navigator.onLine===false&&rows.length===0&&!loading&&<div style={{color:D2,fontSize:12,marginBottom:12}}>Sem dados salvos neste aparelho ainda — abra o app com internet e entre no Rebanho uma vez para baixar a lista.</div>}
     {canEdit&&selected.length>0&&<div style={{background:Y+'10',border:'1px solid '+Y+'35',borderRadius:12,padding:'12px 14px',marginBottom:16,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
       <div style={{color:Y,fontWeight:800,fontSize:13}}>{selected.length} animal(is) selecionado(s)</div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -2372,8 +2381,32 @@ export default function App(){
   useEffect(()=>{
     let active=true
     async function initAuth(){
-      const {data}=await sb.auth.getSession()
-      if(data?.session?.user)await carregarPerfil(data.session.user,{silent:true})
+      let authUser=null
+      try{
+        const timeout=new Promise(res=>setTimeout(()=>res(null),4000))
+        const result=await Promise.race([sb.auth.getSession(),timeout])
+        authUser=result?.data?.session?.user||null
+      }catch{authUser=null}
+      if(!authUser){
+        // Offline: le a sessao salva no aparelho (o getSession pode travar tentando renovar o token)
+        try{
+          const raw=localStorage.getItem('sb-ctsjvgkcsyvhgkfqwbjl-auth-token')
+          if(raw){const parsed=JSON.parse(raw);authUser=parsed?.user||parsed?.currentSession?.user||null}
+        }catch{authUser=null}
+      }
+      try{
+        if(authUser){
+          const carregou=await Promise.race([
+            carregarPerfil(authUser,{silent:true}).then(()=>true).catch(()=>true),
+            new Promise(res=>setTimeout(()=>res(false),6000))
+          ])
+          if(!carregou){
+            // A rede esta demorando demais p/ falhar (ex.: modo aviao): usa o perfil salvo na hora
+            const salvo=perfilSalvoDe(authUser)
+            if(salvo){setUser(salvo);setErr('')}
+          }
+        }
+      }catch{}
       if(active)setAuthReady(true)
     }
     const {data:{subscription}={}}=sb.auth.onAuthStateChange((_event,session)=>{
@@ -2385,13 +2418,33 @@ export default function App(){
     return ()=>{active=false;subscription?.unsubscribe?.()}
   },[])
 
+  function perfilSalvoDe(authUser){
+    try{
+      const cached=JSON.parse(localStorage.getItem('pecuaria-perfil')||'null')
+      if(!cached||!authUser)return null
+      const authEmail=(authUser.email||'').trim().toLowerCase()
+      if(cached.authUserId&&authUser.id&&cached.authUserId===authUser.id)return cached
+      if(authEmail&&(cached.email||'').trim().toLowerCase()===authEmail)return cached
+      return null
+    }catch{return null}
+  }
+
   async function carregarPerfil(authUser,{silent=false}={}){
+    // Offline de verdade (modo aviao): nem tenta a rede — usa o perfil salvo no aparelho
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){
+      const salvo=perfilSalvoDe(authUser)
+      if(salvo){setUser(salvo);setErr('');return salvo}
+      return null
+    }
     const authEmail=(authUser?.email||'').trim()
     let perfil=null
+    let queryError=false
     const byId=await sb.from('usuarios').select('*').eq('authUserId',authUser.id).maybeSingle()
+    if(byId.error)queryError=true
     if(byId.data)perfil=byId.data
     if(!perfil&&authEmail){
       const byEmail=await sb.from('usuarios').select('*').eq('email',authEmail).maybeSingle()
+      if(byEmail.error)queryError=true
       if(byEmail.data){
         perfil=byEmail.data
         if(!perfil.authUserId){
@@ -2400,7 +2453,13 @@ export default function App(){
         }
       }
     }
-    if(perfil){setUser(perfil);setErr('');return perfil}
+    if(perfil){try{localStorage.setItem('pecuaria-perfil',JSON.stringify(perfil))}catch{} setUser(perfil);setErr('');return perfil}
+    if(queryError){
+      // Sem rede: usa o perfil salvo no aparelho; NAO desloga (a sessao continua valida)
+      const cached=perfilSalvoDe(authUser)
+      if(cached){setUser(cached);setErr('');return cached}
+      return null
+    }
     await sb.auth.signOut()
     if(!silent)setErr('Login seguro feito, mas este e-mail ainda nao tem perfil na tabela usuarios.')
     return null
