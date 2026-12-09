@@ -1159,6 +1159,50 @@ function Financeiro({clientes,user}){
   </div>
 }
 
+// ── INDICADORES DE REPRODUCAO (Fase 6) ───────────────────
+// Compartilhado: usado na secao "Indicadores de Reprodução" do
+// modulo Reproducao e na pagina de Graficos. Recebe as linhas de
+// reproducao e as sedes. O filtro de sede pode ser controlado
+// pelo pai (sedeFiltro/onSedeChange) ou fica interno.
+function IndicadoresReproducao({reproducao,sedes,sedeFiltro,onSedeChange}){
+  const [sedeInt,setSedeInt]=useState('')
+  const indSede=sedeFiltro!==undefined?sedeFiltro:sedeInt
+  const setIndSede=onSedeChange||setSedeInt
+  const rows=reproducao
+  const indRows=indSede?rows.filter(r=>r.sedeId===indSede):rows
+  const ttInd={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
+  const cardInd={background:CARD2,border:'1px solid '+B,borderRadius:14,padding:18}
+  const indTitulo={color:TX,fontWeight:700,fontSize:13.5,marginBottom:14,display:'flex',alignItems:'center',gap:8}
+  const semDados=<div style={{color:D2,textAlign:'center',padding:'38px 0',fontSize:13}}>Sem dados ainda</div>
+  function acumPrenhez(map,key,r){
+    if(!map[key])map[key]={p:0,d:0}
+    if(r.animalId){if(r.resultado==='Prenha'){map[key].p+=1;map[key].d+=1}else if(r.resultado==='Vazia'){map[key].d+=1}}
+    else if(r.prenhas!=null&&r.prenhas!==''&&r.quantidade){map[key].p+=Number(r.prenhas)||0;map[key].d+=Number(r.quantidade)||0}
+  }
+  const usoMap={};indRows.forEach(r=>{if(!r.touro)return;const q=r.animalId?1:(parseInt(r.quantidade)||0);if(q>0)usoMap[r.touro]=(usoMap[r.touro]||0)+q})
+  const usoData=Object.keys(usoMap).map(k=>({name:k,valor:usoMap[k]})).sort((a,b)=>b.valor-a.valor)
+  const usoTotal=usoData.reduce((s,d)=>s+d.valor,0)
+  const taxaMap={};indRows.forEach(r=>{if(r.touro)acumPrenhez(taxaMap,r.touro,r)})
+  const taxaData=Object.keys(taxaMap).filter(k=>taxaMap[k].d>0).map(k=>({name:k,taxa:Math.round(taxaMap[k].p/taxaMap[k].d*1000)/10,prenhas:taxaMap[k].p,total:taxaMap[k].d})).sort((a,b)=>b.taxa-a.taxa)
+  const sedeMap={};rows.forEach(r=>{if(r.sedeId)acumPrenhez(sedeMap,r.sedeId,r)})
+  const sedeTaxaData=sedes.filter(s=>sedeMap[s.id]&&sedeMap[s.id].d>0).map(s=>({name:s.nome,taxa:Math.round(sedeMap[s.id].p/sedeMap[s.id].d*1000)/10,prenhas:sedeMap[s.id].p,total:sedeMap[s.id].d}))
+  let dg30Tot=0,dg90Tot=0
+  indRows.forEach(r=>{if(r.animalId){if(r.dg30Resultado==='Prenha')dg30Tot+=1;if(r.dg90Resultado==='Prenha')dg90Tot+=1}else{dg30Tot+=Number(r.dg30Prenhas||0);dg90Tot+=Number(r.dg90Prenhas||0)}})
+  const dgPerda=Math.max(dg30Tot-dg90Tot,0)
+  const dgData=[{name:'Prenhezes confirmadas','DG 30':dg30Tot,'DG 90':dg90Tot}]
+  const sedeOpts=sedes.map(s=>({v:s.id,l:s.nome}))
+  const indSedeOpts=[{v:'',l:'Todas as sedes'},...sedeOpts]
+  return <>
+    <div style={{maxWidth:280,marginBottom:16}}><Inp label='Sede' value={indSede} onChange={v=>setIndSede(v)} opts={indSedeOpts}/></div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:16}}>
+      <div style={cardInd}><div style={indTitulo}><Ico n='dna' s={15}/>Uso de touros</div>{usoData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={usoData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD2} strokeWidth={2} label={false}>{usoData.map((e,i)=><Cell key={i} fill={CHART_COLORS[i%CHART_COLORS.length]}/>)}</Pie><Tooltip {...ttInd} formatter={(v,nome)=>[v+' inseminações ('+(usoTotal?Math.round(v/usoTotal*1000)/10:0)+'%)',nome]}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:'')+')'}/></PieChart></ResponsiveContainer>}</div>
+      <div style={cardInd}><div style={indTitulo}><Ico n='reproducao' s={15}/>Taxa de prenhez por touro</div>{taxaData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><BarChart data={taxaData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={38} domain={[0,100]} tickFormatter={v=>v+'%'}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={(v,nome,props)=>[v+'% ('+(props&&props.payload?props.payload.prenhas+'/'+props.payload.total:'')+' prenhes)','Taxa de prenhez']}/><Bar dataKey='taxa' name='Taxa de prenhez' fill={Y} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
+      <div style={cardInd}><div style={indTitulo}><Ico n='sedes' s={15}/>Prenhez por sede</div>{sedeTaxaData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><BarChart data={sedeTaxaData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={38} domain={[0,100]} tickFormatter={v=>v+'%'}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={(v,nome,props)=>[v+'% ('+(props&&props.payload?props.payload.prenhas+'/'+props.payload.total:'')+' prenhes)','Taxa de prenhez']}/><Bar dataKey='taxa' name='Taxa de prenhez' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
+      <div style={cardInd}><div style={indTitulo}><Ico n='check' s={15}/>DG 30 × DG 90</div>{(dg30Tot===0&&dg90Tot===0)?semDados:<><ResponsiveContainer width='100%' height={200}><BarChart data={dgData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='DG 30' fill={BL} radius={[6,6,0,0]}/><Bar dataKey='DG 90' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer><div style={{color:D1,fontSize:12,marginTop:10,textAlign:'center'}}>Perda entre DG30 e DG90: <b style={{color:dgPerda>0?R:G}}>{dgPerda}</b>{dg30Tot>0?' ('+(Math.round(dgPerda/dg30Tot*1000)/10)+'% das prenhezes do DG30)':''}</div></>}</div>
+    </div>
+  </>
+}
+
 // ── REPRODUCAO ────────────────────────────────────────────
 function Reproducao({animais,sedes,user}){
   const {rows,loading,add,update,remove,setRows}=useTable('reproducao')
@@ -1230,29 +1274,8 @@ function Reproducao({animais,sedes,user}){
   const bulkResultadoOpts=[{v:'',l:'Manter resultado atual'},...resultadoOpts]
   const bulkSedeOpts=[{v:'',l:'Manter sede atual'},...sedeOpts]
   const checkStyle={width:16,height:16,accentColor:Y,cursor:'pointer'}
-  // ── Indicadores (Fase 6) — calculados das linhas de reproducao ──
-  const indRows=indSede?rows.filter(r=>r.sedeId===indSede):rows
-  const ttInd={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
-  const cardInd={background:CARD2,border:'1px solid '+B,borderRadius:14,padding:18}
-  const indTitulo={color:TX,fontWeight:700,fontSize:13.5,marginBottom:14,display:'flex',alignItems:'center',gap:8}
-  const semDados=<div style={{color:D2,textAlign:'center',padding:'38px 0',fontSize:13}}>Sem dados ainda</div>
-  function acumPrenhez(map,key,r){
-    if(!map[key])map[key]={p:0,d:0}
-    if(r.animalId){if(r.resultado==='Prenha'){map[key].p+=1;map[key].d+=1}else if(r.resultado==='Vazia'){map[key].d+=1}}
-    else if(r.prenhas!=null&&r.prenhas!==''&&r.quantidade){map[key].p+=Number(r.prenhas)||0;map[key].d+=Number(r.quantidade)||0}
-  }
-  const usoMap={};indRows.forEach(r=>{if(!r.touro)return;const q=r.animalId?1:(parseInt(r.quantidade)||0);if(q>0)usoMap[r.touro]=(usoMap[r.touro]||0)+q})
-  const usoData=Object.keys(usoMap).map(k=>({name:k,valor:usoMap[k]})).sort((a,b)=>b.valor-a.valor)
-  const usoTotal=usoData.reduce((s,d)=>s+d.valor,0)
-  const taxaMap={};indRows.forEach(r=>{if(r.touro)acumPrenhez(taxaMap,r.touro,r)})
-  const taxaData=Object.keys(taxaMap).filter(k=>taxaMap[k].d>0).map(k=>({name:k,taxa:Math.round(taxaMap[k].p/taxaMap[k].d*1000)/10,prenhas:taxaMap[k].p,total:taxaMap[k].d})).sort((a,b)=>b.taxa-a.taxa)
-  const sedeMap={};rows.forEach(r=>{if(r.sedeId)acumPrenhez(sedeMap,r.sedeId,r)})
-  const sedeTaxaData=sedes.filter(s=>sedeMap[s.id]&&sedeMap[s.id].d>0).map(s=>({name:s.nome,taxa:Math.round(sedeMap[s.id].p/sedeMap[s.id].d*1000)/10,prenhas:sedeMap[s.id].p,total:sedeMap[s.id].d}))
-  let dg30Tot=0,dg90Tot=0
-  indRows.forEach(r=>{if(r.animalId){if(r.dg30Resultado==='Prenha')dg30Tot+=1;if(r.dg90Resultado==='Prenha')dg90Tot+=1}else{dg30Tot+=Number(r.dg30Prenhas||0);dg90Tot+=Number(r.dg90Prenhas||0)}})
-  const dgPerda=Math.max(dg30Tot-dg90Tot,0)
-  const dgData=[{name:'Prenhezes confirmadas','DG 30':dg30Tot,'DG 90':dg90Tot}]
-  const indSedeOpts=[{v:'',l:'Todas as sedes'},...sedeOpts]
+  // Indicadores (Fase 6): componente compartilhado IndicadoresReproducao
+  // (acima) — usado aqui e na pagina de Graficos.
   return <div>
     <SH title='Reprodução' icon='reproducao' action={canEdit&&<Btn onClick={()=>{reset();setModal('new')}}>+ Novo Registro</Btn>}/>
     <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,marginBottom:16,overflow:'hidden'}}>
@@ -1261,13 +1284,7 @@ function Reproducao({animais,sedes,user}){
         <span style={{color:Y,fontWeight:800,fontSize:15}}>{indOpen?'▾':'▸'}</span>
       </button>
       {indOpen&&<div style={{padding:'0 16px 16px'}}>
-        <div style={{maxWidth:280,marginBottom:16}}><Inp label='Sede' value={indSede} onChange={v=>setIndSede(v)} opts={indSedeOpts}/></div>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:16}}>
-          <div style={cardInd}><div style={indTitulo}><Ico n='dna' s={15}/>Uso de touros</div>{usoData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={usoData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD2} strokeWidth={2} label={false}>{usoData.map((e,i)=><Cell key={i} fill={CHART_COLORS[i%CHART_COLORS.length]}/>)}</Pie><Tooltip {...ttInd} formatter={(v,nome)=>[v+' inseminações ('+(usoTotal?Math.round(v/usoTotal*1000)/10:0)+'%)',nome]}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:'')+')'}/></PieChart></ResponsiveContainer>}</div>
-          <div style={cardInd}><div style={indTitulo}><Ico n='reproducao' s={15}/>Taxa de prenhez por touro</div>{taxaData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><BarChart data={taxaData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={38} domain={[0,100]} tickFormatter={v=>v+'%'}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={(v,nome,props)=>[v+'% ('+(props&&props.payload?props.payload.prenhas+'/'+props.payload.total:'')+' prenhes)','Taxa de prenhez']}/><Bar dataKey='taxa' name='Taxa de prenhez' fill={Y} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
-          <div style={cardInd}><div style={indTitulo}><Ico n='sedes' s={15}/>Prenhez por sede</div>{sedeTaxaData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><BarChart data={sedeTaxaData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={38} domain={[0,100]} tickFormatter={v=>v+'%'}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={(v,nome,props)=>[v+'% ('+(props&&props.payload?props.payload.prenhas+'/'+props.payload.total:'')+' prenhes)','Taxa de prenhez']}/><Bar dataKey='taxa' name='Taxa de prenhez' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
-          <div style={cardInd}><div style={indTitulo}><Ico n='check' s={15}/>DG 30 × DG 90</div>{(dg30Tot===0&&dg90Tot===0)?semDados:<><ResponsiveContainer width='100%' height={200}><BarChart data={dgData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='DG 30' fill={BL} radius={[6,6,0,0]}/><Bar dataKey='DG 90' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer><div style={{color:D1,fontSize:12,marginTop:10,textAlign:'center'}}>Perda entre DG30 e DG90: <b style={{color:dgPerda>0?R:G}}>{dgPerda}</b>{dg30Tot>0?' ('+(Math.round(dgPerda/dg30Tot*1000)/10)+'% das prenhezes do DG30)':''}</div></>}</div>
-        </div>
+        <IndicadoresReproducao reproducao={rows} sedes={sedes} sedeFiltro={indSede} onSedeChange={setIndSede}/>
       </div>}
     </div>
     {canEdit&&<div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
@@ -1870,6 +1887,9 @@ function Graficos({animais,financeiro,reproducao,manejos,sedes}){
       <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='reproducao' s={16}/>Resultados de Reprodução</div>{repData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem registros.</div>:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={repData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD} strokeWidth={2} label={false}>{repData.map((e,i)=><Cell key={i} fill={repColors[e.name]||'#B08968'}/>)}</Pie><Tooltip {...tt}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:((entry&&entry.value!==undefined)?entry.value:''))+')'}/></PieChart></ResponsiveContainer>}</div>
       <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Animais por Sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={sedeData}><defs><linearGradient id='gradSede' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stopColor='#E3BC3F'/><stop offset='100%' stopColor='#8A6D1D'/></linearGradient></defs><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Bar dataKey='animais' name='Animais' fill='url(#gradSede)' radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
     </div>
+    <div style={{color:TX,fontWeight:800,fontSize:17,margin:'28px 0 6px',display:'flex',alignItems:'center',gap:9}}><Ico n='reproducao' s={18}/>Reprodução — Touros, Prenhez e Diagnósticos</div>
+    <div style={{color:D2,fontSize:13,marginBottom:18}}>Uso de touros nas inseminações, taxa de prenhez por touro e por sede, e diagnósticos de gestação DG 30 × DG 90</div>
+    <IndicadoresReproducao reproducao={reproducao} sedes={sedes}/>
   </div>
 }
 
