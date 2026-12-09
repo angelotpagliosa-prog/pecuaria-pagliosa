@@ -1881,12 +1881,14 @@ function Auditoria(){
 
 // ── GRAFICOS ──────────────────────────────────────────────
 const CHART_COLORS=['#C9A227','#34D399','#8FBF6B','#5BC0EB','#E8DCC3','#E07A5F','#7FA08F','#B08968']
-function Graficos({animais,financeiro,reproducao,manejos,sedes}){
+function Graficos({animais,financeiro,reproducao,manejos,sedes,lotes=[]}){
   const statusAtivo=['Ativo','Prenha','Não Pronta','TEF','Inseminada','Monta Natural']
   const catCount={};animais.filter(a=>statusAtivo.includes(a.status)).forEach(a=>{const c=a.categoria||'Sem categoria';catCount[c]=(catCount[c]||0)+1;});
+  (lotes||[]).forEach(l=>{const c=l.categoria||'Sem categoria';catCount[c]=(catCount[c]||0)+Number(l.quantidade||0);});
   const catData=Object.keys(catCount).map(k=>({name:k,valor:catCount[k]}));
   const catColors={Terneiro:'#5BC0EB',Sobreano:'#34D399',Matriz:'#E8DCC3',Novilha:'#8FBF6B',Touro:'#C9A227',Descarte:'#E07A5F',Fêmea:'#8FBF6B',Reprodutor:'#C9A227','Carneiro Reprodutor':'#C9A227',Borrego:'#5BC0EB','Sem categoria':'#7FA08F'};
   const racaCount={};animais.filter(a=>statusAtivo.includes(a.status)).forEach(a=>{racaCount[a.raca]=(racaCount[a.raca]||0)+1;});
+  (lotes||[]).forEach(l=>{const r=l.raca||'';racaCount[r]=(racaCount[r]||0)+Number(l.quantidade||0);});
   const racaData=Object.keys(racaCount).map(k=>({name:k,valor:racaCount[k]}));
   const racaColors=CHART_COLORS;
   const mesMap={};financeiro.forEach(f=>{if(!f.data)return;const mes=f.data.substring(0,7);if(!mesMap[mes])mesMap[mes]={mes,receita:0,despesa:0};if(f.tipo==='venda')mesMap[mes].receita+=Number(f.valor);else mesMap[mes].despesa+=Number(f.valor);});
@@ -1894,7 +1896,7 @@ function Graficos({animais,financeiro,reproducao,manejos,sedes}){
   const repCount={};reproducao.forEach(r=>{repCount[r.resultado]=(repCount[r.resultado]||0)+1;});
   const repData=Object.keys(repCount).map(k=>({name:k,valor:repCount[k]}));
   const repColors={Prenha:G,Vazia:'#E07A5F',Pendente:Y,Normal:'#5BC0EB'};
-  const sedeData=sedes.map(s=>({name:s.nome,animais:animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length}));
+  const sedeData=sedes.map(s=>({name:s.nome,identificados:animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length,lotes:(lotes||[]).filter(l=>l.sedeId===s.id).reduce((sum,l)=>sum+Number(l.quantidade||0),0)}));
   const tt={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}};
   const card={background:CARD,border:'1px solid '+B,borderRadius:16,padding:22};
   return <div>
@@ -1905,7 +1907,7 @@ function Graficos({animais,financeiro,reproducao,manejos,sedes}){
       <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='dna' s={16}/>Animais por Raça</div><ResponsiveContainer width='100%' height={220}><PieChart><Pie data={racaData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD} strokeWidth={2} label={false}>{racaData.map((e,i)=><Cell key={i} fill={racaColors[i%racaColors.length]}/>)}</Pie><Tooltip {...tt}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:((entry&&entry.value!==undefined)?entry.value:''))+')'}/></PieChart></ResponsiveContainer></div>
       <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='financeiro' s={16}/>Financeiro por Mês</div>{finData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem lancamentos com data.</div>:<ResponsiveContainer width='100%' height={220}><BarChart data={finData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={v=>'R$ '+v.toLocaleString('pt-BR')}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='receita' name='Receita' fill={G} radius={[6,6,0,0]}/><Bar dataKey='despesa' name='Despesa' fill='#E07A5F' radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
       <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='reproducao' s={16}/>Resultados de Reprodução</div>{repData.length===0?<div style={{color:D2,textAlign:'center',padding:'40px 0',fontSize:13}}>Sem registros.</div>:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={repData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD} strokeWidth={2} label={false}>{repData.map((e,i)=><Cell key={i} fill={repColors[e.name]||'#B08968'}/>)}</Pie><Tooltip {...tt}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:((entry&&entry.value!==undefined)?entry.value:''))+')'}/></PieChart></ResponsiveContainer>}</div>
-      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Animais por Sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={sedeData}><defs><linearGradient id='gradSede' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stopColor='#E3BC3F'/><stop offset='100%' stopColor='#8A6D1D'/></linearGradient></defs><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Bar dataKey='animais' name='Animais' fill='url(#gradSede)' radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
+      <div style={card}><div style={{color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Animais por Sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={sedeData}><defs><linearGradient id='gradSede' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stopColor='#E3BC3F'/><stop offset='100%' stopColor='#8A6D1D'/></linearGradient></defs><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='identificados' name='Identificados' stackId='sede' fill='url(#gradSede)'/><Bar dataKey='lotes' name='Sem brinco (lotes)' stackId='sede' fill='#34D399' radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
     </div>
     <div style={{color:TX,fontWeight:800,fontSize:17,margin:'28px 0 6px',display:'flex',alignItems:'center',gap:9}}><Ico n='reproducao' s={18}/>Reprodução — Touros, Prenhez e Diagnósticos</div>
     <div style={{color:D2,fontSize:13,marginBottom:18}}>Uso de touros nas inseminações, taxa de prenhez por touro e por sede, e diagnósticos de gestação DG 30 × DG 90</div>
@@ -2773,7 +2775,7 @@ export default function App(){
       </div>
       <div style={{flex:1,overflow:'auto',padding:col?'20px 14px':'26px 28px'}}>
         {mod==='dashboard'&&<Dashboard animais={animais} financeiro={financeiro} estoque={estoque} manejos={manejos} agenda={agenda} sedes={sedes} lotes={lotes}/>}
-        {mod==='graficos'&&<Graficos animais={animais} financeiro={financeiro} reproducao={reproducao} manejos={manejos} sedes={sedes}/>}
+        {mod==='graficos'&&<Graficos animais={animais} financeiro={financeiro} reproducao={reproducao} manejos={manejos} sedes={sedes} lotes={lotes}/>}
         {mod==='rebanho'&&<Rebanho sedes={sedes} user={user}/>}
         {mod==='lotes'&&<Lotes sedes={sedes} user={user}/>}
         {mod==='reproducao'&&<Reproducao animais={animais} sedes={sedes} user={user}/>}
