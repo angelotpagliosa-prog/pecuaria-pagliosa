@@ -261,6 +261,7 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes}){
 function Rebanho({sedes,user}){
   const {rows,loading,add,update,remove,setRows}=useTable('animais')
   const {rows:piquetes}=useTable('piquetes')
+  const {rows:lotes}=useTable('lotes')
   const [modal,setModal]=useState(null)
   const [sel,setSel]=useState(null)
   const [filt,setFilt]=useState(''),[fSede,setFSede]=useState(''),[fStatus,setFStatus]=useState('')
@@ -297,6 +298,10 @@ function Rebanho({sedes,user}){
   const catColors={Terneiro:BL,Sobreano:'#34d399',Matriz:'#f472b6',Novilha:PU,Touro:Y,Descarte:R,Fêmea:'#f472b6',Reprodutor:Y,'Carneiro Reprodutor':Y,Borrego:BL}
   const lista=rows.filter(a=>(filt===''||a.brinco?.includes(filt)||a.nome?.toLowerCase().includes(filt.toLowerCase()))&&(fSede===''||a.sedeId===fSede)&&(fPiquete===''||a.piqueteId===fPiquete)&&(fStatus===''||fStatus==='ativo_todos'||a.status===fStatus)&&(fEspecie===''||(a.especie||'Bovino')===fEspecie))
   const listaFiltrada=fStatus==='ativo_todos'?lista.filter(a=>statusAtivos.includes(a.status)):lista
+  // Lotes (animais sem brinco): acompanham os filtros de sede/especie, mas nao se misturam com a busca por brinco/nome
+  const lotesVisiveis=filt===''?lotes.filter(l=>(fSede===''||l.sedeId===fSede)&&(fEspecie===''||(l.especie||'Bovino')===fEspecie)):[]
+  const totalLotes=lotesVisiveis.reduce((s,l)=>s+(Number(l.quantidade)||0),0)
+  const mostrarLotes=lotesVisiveis.length>0&&totalLotes>0
   const visibleIds=listaFiltrada.map(a=>a.id)
   const selectedVisible=visibleIds.filter(id=>selected.includes(id)).length
   const allVisibleSelected=visibleIds.length>0&&selectedVisible===visibleIds.length
@@ -385,6 +390,18 @@ function Rebanho({sedes,user}){
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <Btn v='g' small onClick={()=>{setBulk({especie:'',status:'',categoria:'',sedeId:'',piqueteId:''});setModal('bulk')}}>Aplicar em lote</Btn>
         <Btn v='r' small onClick={()=>setModal('bulkDelete')}>Excluir selecionados</Btn>
+      </div>
+    </div>}
+    {mostrarLotes&&<div style={{background:CARD,border:'1px solid '+Y+'40',borderRadius:12,padding:'14px 16px',marginBottom:16}}>
+      <div style={{color:D1,fontSize:13,fontWeight:700}}>Identificados: <span style={{color:TX,fontWeight:800}}>{listaFiltrada.length}</span> · Sem brinco (lotes): <span style={{color:Y,fontWeight:800}}>{totalLotes}</span> · Total: <span style={{color:TX,fontWeight:800}}>{listaFiltrada.length+totalLotes}</span></div>
+      <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:12}}>
+        {lotesVisiveis.map(l=>{const sedeLote=sedes.find(s=>s.id===l.sedeId);return <div key={l.id} style={{background:CARD2,border:'1px solid '+B,borderRadius:10,padding:'11px 14px',display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+          <Badge label='SEM BRINCO — LOTE' color={Y}/>
+          <span style={{color:TX,fontWeight:700,fontSize:13}}>{l.raca||'—'}</span>
+          <span style={{color:D1,fontSize:13}}>{l.categoria||'-'}</span>
+          <span style={{color:D2,fontSize:12}}>{sedeLote?.nome||'-'}</span>
+          <span style={{marginLeft:'auto',color:D1,fontSize:13}}><span style={{color:Y,fontWeight:800,fontSize:15}}>{Number(l.quantidade)||0}</span> cabeças</span>
+        </div>})}
       </div>
     </div>}
     <div style={{background:CARD,borderRadius:12,border:'1px solid '+B,overflow:'hidden'}}>
