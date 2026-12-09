@@ -14,6 +14,7 @@ const WRITE_TABLES_BY_RPC={
   registrar_login_auditoria:['auditoria'],
   registrar_auditoria:['auditoria'],
   registrar_venda_completa:['vendas','animais','financeiro'],
+  registrar_movimentacao_lote:['lotes','lotes_movimentacoes'],
 }
 async function sbFetch(url,options){
   const res=await fetch(url,options)
@@ -206,9 +207,10 @@ function AIPanel({animais,manejos,estoque,reproducao,financeiro}){
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────
-function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes}){
+function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes}){
   const statusAtivo=['Ativo','Prenha','Não Pronta','TEF','Inseminada','Monta Natural']
   const ativos=animais.filter(a=>statusAtivo.includes(a.status)).length
+  const totalLotes=(lotes||[]).reduce((s,l)=>s+Number(l.quantidade||0),0)
   const rec=financeiro.filter(f=>f.tipo==='venda'&&!financeiroCancelado(f)).reduce((s,f)=>s+Number(f.valor),0)
   const dep=financeiro.filter(f=>f.tipo==='despesa'&&financeiroPago(f)).reduce((s,f)=>s+Number(f.valor),0)
   const hoje=todayISO()
@@ -223,6 +225,8 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes}){
     <div style={{marginBottom:22}}><div style={{color:TX,fontWeight:800,fontSize:22}}>Visao Geral</div><div style={{color:D2,fontSize:13,marginTop:3}}>Cabanha Pagliosa</div></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:22}}>
       <StatCard icon='rebanho' label='Animais Ativos' value={ativos} color={Y}/>
+      <StatCard icon='lotes' label='Efetivo em lotes' value={totalLotes} color={BL} sub='Animais sem brinco, por quantidade'/>
+      <StatCard icon='rebanho' label='Total geral' value={ativos+totalLotes} color={G} sub='Identificados + lotes'/>
       <StatCard icon='financeiro' label='Receita' value={fmtR(rec)} color={G}/>
       <StatCard icon='baixa' label='Despesas' value={fmtR(dep)} color={R}/>
       <StatCard icon='vendas' label='Saldo' value={fmtR(rec-dep)} color={rec-dep>=0?Y:R}/>
@@ -408,6 +412,106 @@ function Rebanho({sedes,user}){
     </Modal>}
     {modal==='bulkDelete'&&<Modal title='Excluir Selecionados' onClose={()=>setModal(null)}>
       <DelConfirm msg={'Excluir '+selected.length+' animal(is) selecionado(s)? Essa acao nao pode ser desfeita.'} onCancel={()=>setModal(null)} onConfirm={excluirSelecionados}/>
+    </Modal>}
+  </div>
+}
+
+// ── LOTES ─────────────────────────────────────────────────
+// Efetivo sem brinco: quantidade de cabecas por sede/raca/categoria.
+// A quantidade so muda pela funcao registrar_movimentacao_lote
+// (historico em lotes_movimentacoes) — nunca editada direto na tela.
+function Lotes({sedes,user}){
+  const {rows,loading,add}=useTable('lotes')
+  const {rows:movs,loading:loadMovs}=useTable('lotes_movimentacoes')
+  const canEdit=user.perfil!=='funcionario'
+  const [modal,setModal]=useState(null)
+  const [sel,setSel]=useState(null)
+  const makeBlank=()=>({sedeId:sedes[0]?.id||'',especie:'Bovino',raca:'Charolês',categoria:'Matriz',quantidade:'',obs:''})
+  const [form,setForm]=useState(makeBlank())
+  const makeMov=()=>({tipo:'entrada',quantidade:'',data:todayISO(),sedeDestId:'',motivo:''})
+  const [mov,setMov]=useState(makeMov())
+  const fv=v=>setForm(p=>({...p,...v}))
+  const mv=v=>setMov(p=>({...p,...v}))
+  const total=rows.reduce((s,l)=>s+Number(l.quantidade||0),0)
+  const especieOpts=['Bovino','Caprino','Ovino'].map(e=>({v:e,l:e}))
+  const racasPorEspecie={Bovino:['Charolês','Caracu','Tabapuã','Nelore','Braford','Brangus','Angus','Hereford','Simmental','Outro'],Caprino:['Boer','Outro'],Ovino:['Texel','Suffolk','Outro']}
+  const categoriasPorEspecie={Bovino:['Terneiro','Sobreano','Matriz','Novilha','Touro','Descarte'],Caprino:['Fêmea','Reprodutor','Borrego','Descarte'],Ovino:['Fêmea','Carneiro Reprodutor','Borrego','Descarte']}
+  const racaOpts=(racasPorEspecie[form.especie]||racasPorEspecie.Bovino).map(r=>({v:r,l:r}))
+  const categoriaOpts=(categoriasPorEspecie[form.especie]||categoriasPorEspecie.Bovino).map(c=>({v:c,l:c}))
+  const sedeOpts=sedes.map(s=>({v:s.id,l:s.nome}))
+  const tipoOpts=[{v:'entrada',l:'Entrada'},{v:'nascimento',l:'Nascimento'},{v:'saida',l:'Saída'},{v:'morte',l:'Morte'},{v:'transferencia',l:'Transferência'},{v:'ajuste',l:'Ajuste de contagem'}]
+  const tipoLabel={entrada:'Entrada',nascimento:'Nascimento',saida:'Saída',morte:'Morte',transferencia:'Transferência',ajuste:'Ajuste'}
+  const tipoColor={entrada:G,nascimento:BL,saida:Y,morte:R,transferencia:PU,ajuste:D1}
+  const selAtual=sel?(rows.find(l=>l.id===sel.id)||sel):null
+  const hist=sel?movs.filter(m=>m.loteId===sel.id).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))):[]
+  async function salvarNovo(){
+    const id=genId()
+    const qtd=parseInt(form.quantidade)||0
+    try{
+      // Cria o lote com quantidade 0 e lanca a entrada inicial pela
+      // funcao: o historico nasce consistente desde o primeiro dia.
+      await add({id,sedeId:form.sedeId,especie:form.especie,raca:form.raca,categoria:form.categoria,quantidade:0,obs:form.obs})
+      if(qtd>0){
+        const {error}=await sb.rpc('registrar_movimentacao_lote',{p_mov:{id:genId(),loteId:id,tipo:'entrada',quantidade:qtd,data:todayISO(),motivo:'Cadastro inicial do lote'}})
+        if(error)alert('Lote criado, mas a entrada inicial falhou: '+error.message)
+      }
+      setModal(null);setForm(makeBlank())
+    }catch(e){alert('Erro ao salvar: '+e.message)}
+  }
+  function abrirMov(l){setSel(l);setMov(makeMov());setModal('mov')}
+  async function salvarMov(){
+    if(!sel)return
+    const qtd=parseInt(mov.quantidade)
+    if(isNaN(qtd)||qtd<0||(mov.tipo!=='ajuste'&&qtd===0)){alert('Informe a quantidade da movimentação.');return}
+    if(mov.tipo==='transferencia'&&!mov.sedeDestId){alert('Escolha a sede de destino.');return}
+    const {error}=await sb.rpc('registrar_movimentacao_lote',{p_mov:{id:genId(),loteId:sel.id,tipo:mov.tipo,quantidade:qtd,data:mov.data||todayISO(),sedeDestId:mov.tipo==='transferencia'?mov.sedeDestId:null,motivo:mov.motivo||'',novoLoteId:genId()}})
+    if(error){alert('Erro ao movimentar: '+error.message);return}
+    setModal(null)
+  }
+  const formBody=<div style={{display:'flex',flexDirection:'column',gap:13}}>
+    <Inp label='Sede' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedeOpts}/>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Espécie' value={form.especie} onChange={v=>fv({especie:v,raca:(racasPorEspecie[v]||[])[0]||'',categoria:(categoriasPorEspecie[v]||[])[0]||''})} opts={especieOpts}/><Inp label='Raça' value={form.raca} onChange={v=>fv({raca:v})} opts={racaOpts}/></div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Categoria' value={form.categoria} onChange={v=>fv({categoria:v})} opts={categoriaOpts}/><Inp label='Quantidade inicial (cabeças)' value={form.quantidade} onChange={v=>fv({quantidade:v})} type='number'/></div>
+    <Inp label='Observações' value={form.obs} onChange={v=>fv({obs:v})}/>
+    <div style={{background:BL+'12',border:'1px solid '+BL+'35',borderRadius:10,padding:12,color:D1,fontSize:12,lineHeight:1.5}}>Use este cadastro para os animais <b>sem brinco</b> de uma sede. A quantidade inicial entra como a primeira movimentação do histórico.</div>
+  </div>
+  return <div>
+    <SH title='Lotes' icon='lotes' action={canEdit&&<Btn onClick={()=>{setForm(makeBlank());setModal('new')}}>+ Novo Lote</Btn>}/>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:20}}>
+      <StatCard icon='lotes' label='Efetivo total em lotes' value={total} color={BL} sub={rows.length+' lote(s) cadastrado(s)'}/>
+    </div>
+    <div style={{background:CARD,borderRadius:12,border:'1px solid '+B,overflow:'hidden',marginBottom:20}}>
+      {loading?<Loading/>:<div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',minWidth:720}}>
+          <thead><tr><Th>Sede</Th><Th>Espécie</Th><Th>Raça</Th><Th>Categoria</Th><Th>Quantidade</Th><Th>Obs.</Th><Th>Ações</Th></tr></thead>
+          <tbody>{rows.map(l=>{const sede=sedes.find(s=>s.id===l.sedeId);const ativo=sel&&sel.id===l.id;return <TR key={l.id}><Td s={{fontWeight:600}}>{sede?.nome||'-'}</Td><Td><Badge label={l.especie||'Bovino'} color={l.especie==='Caprino'?G:l.especie==='Ovino'?BL:Y}/></Td><Td>{l.raca||'-'}</Td><Td><Badge label={l.categoria||'-'} color={D1}/></Td><Td s={{fontWeight:800,color:Y,fontSize:15}}>{Number(l.quantidade||0)+' cab.'}</Td><Td s={{color:D1,fontSize:12}}>{l.obs||'-'}</Td><Td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><Btn v={ativo?'p':'g'} small onClick={()=>setSel(ativo?null:l)}>Histórico</Btn>{canEdit&&<Btn v='g' small onClick={()=>abrirMov(l)}>Movimentar</Btn>}</div></Td></TR>})}</tbody>
+        </table>
+        {rows.length===0&&<Empty msg='Nenhum lote cadastrado. Crie o primeiro lote para controlar os animais sem brinco por quantidade.'/>}
+      </div>}
+    </div>
+    {selAtual&&<div style={{background:CARD,borderRadius:12,border:'1px solid '+B,overflow:'hidden'}}>
+      <div style={{padding:'16px 20px',borderBottom:'1px solid '+B,display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+        <div style={{color:TX,fontWeight:700,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='troca' s={16}/>Histórico — {sedes.find(s=>s.id===selAtual.sedeId)?.nome||'-'} · {selAtual.raca||''} · {selAtual.categoria||''} ({Number(selAtual.quantidade||0)} cab.)</div>
+        <Btn v='gh' small onClick={()=>setSel(null)}>Fechar</Btn>
+      </div>
+      {loadMovs?<Loading/>:<div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',minWidth:640}}>
+          <thead><tr><Th>Data</Th><Th>Tipo</Th><Th>Quantidade</Th><Th>Destino</Th><Th>Motivo</Th></tr></thead>
+          <tbody>{hist.map(m=>{const dest=sedes.find(s=>s.id===m.sedeDestId);return <TR key={m.id}><Td s={{color:D1}}>{fmtDate(m.data)}</Td><Td><Badge label={tipoLabel[m.tipo]||m.tipo} color={tipoColor[m.tipo]||D1} dot/></Td><Td s={{fontWeight:700}}>{m.tipo==='ajuste'?('→ '+Number(m.quantidade||0)+' cab. (novo total)'):(Number(m.quantidade||0)+' cab.')}</Td><Td s={{color:D1,fontSize:12}}>{m.tipo==='transferencia'?(dest?.nome||'-'):'-'}</Td><Td s={{color:D1,fontSize:12}}>{m.motivo||'-'}</Td></TR>})}</tbody>
+        </table>
+        {hist.length===0&&<Empty msg='Nenhuma movimentação registrada neste lote.'/>}
+      </div>}
+    </div>}
+    {modal==='new'&&<Modal title='Novo Lote (animais sem brinco)' onClose={()=>setModal(null)}>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarNovo} label='Salvar Lote' disabled={!form.sedeId}/></Modal>}
+    {modal==='mov'&&sel&&<Modal title={'Movimentar — '+(sedes.find(s=>s.id===sel.sedeId)?.nome||'')} onClose={()=>setModal(null)}>
+      <div style={{display:'flex',flexDirection:'column',gap:13}}>
+        <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'10px 13px',color:D1,fontSize:12}}>Saldo atual do lote: <b style={{color:Y}}>{Number((rows.find(l=>l.id===sel.id)||sel).quantidade||0)} cabeças</b> — {sel.raca||''} · {sel.categoria||''}</div>
+        <Inp label='Tipo de movimentação' value={mov.tipo} onChange={v=>mv({tipo:v})} opts={tipoOpts}/>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label={mov.tipo==='ajuste'?'Novo total (cabeças)':'Quantidade (cabeças)'} value={mov.quantidade} onChange={v=>mv({quantidade:v})} type='number'/><Inp label='Data' value={mov.data} onChange={v=>mv({data:v})} type='date'/></div>
+        {mov.tipo==='transferencia'&&<Inp label='Sede de destino' value={mov.sedeDestId} onChange={v=>mv({sedeDestId:v})} opts={[{v:'',l:'Selecione...'},...sedes.filter(s=>s.id!==sel.sedeId).map(s=>({v:s.id,l:s.nome}))]}/>}
+        <Inp label='Motivo / observação' value={mov.motivo} onChange={v=>mv({motivo:v})} ph='Ex.: compra, venda, morte, contagem de campo'/>
+        <MFooter onCancel={()=>setModal(null)} onSave={salvarMov} label='Registrar Movimentação' disabled={mov.quantidade===''||(mov.tipo==='transferencia'&&!mov.sedeDestId)}/>
+      </div>
     </Modal>}
   </div>
 }
@@ -1058,8 +1162,9 @@ function Financeiro({clientes,user}){
 // ── REPRODUCAO ────────────────────────────────────────────
 function Reproducao({animais,sedes,user}){
   const {rows,loading,add,update,remove,setRows}=useTable('reproducao')
-  const makeBlank=()=>({animalId:animais[0]?.id||'',tipo:'IATF',data:'',resultado:'Pendente',obs:'',sedeId:sedes[0]?.id||''})
+  const makeBlank=()=>({animalId:animais[0]?.id||'',tipo:'IATF',data:'',resultado:'Pendente',obs:'',sedeId:sedes[0]?.id||'',quantidade:'',prenhas:''})
   const [modal,setModal]=useState(null),[sel,setSel]=useState(null),[form,setForm]=useState(makeBlank())
+  const [modo,setModo]=useState('animal')
   const [selected,setSelected]=useState([])
   const [bulk,setBulk]=useState({tipo:'',resultado:'',sedeId:''})
   const fv=v=>setForm(p=>({...p,...v}))
@@ -1069,10 +1174,20 @@ function Reproducao({animais,sedes,user}){
   const visibleIds=rows.map(r=>r.id)
   const selectedVisible=visibleIds.filter(id=>selected.includes(id)).length
   const allVisibleSelected=visibleIds.length>0&&selectedVisible===visibleIds.length
-  function reset(){setForm(makeBlank());setSel(null);}
-  function loadF(r){setForm({animalId:r.animalId||animais[0]?.id||'',tipo:r.tipo||'IATF',data:r.data||'',resultado:r.resultado||'Pendente',obs:r.obs||'',sedeId:r.sedeId||sedes[0]?.id||''});}
-  async function salvarNovo(){await add({id:genId(),...form});setModal(null);reset();}
-  async function salvarEdit(){if(!sel)return;await update(sel.id,form);setModal(null);reset();}
+  function reset(){setForm(makeBlank());setSel(null);setModo('animal');}
+  function loadF(r){setModo(r.animalId?'animal':'lote');setForm({animalId:r.animalId||animais[0]?.id||'',tipo:r.tipo||'IATF',data:r.data||'',resultado:r.resultado||'Pendente',obs:r.obs||'',sedeId:r.sedeId||sedes[0]?.id||'',quantidade:r.quantidade!=null?String(r.quantidade):'',prenhas:r.prenhas!=null?String(r.prenhas):''});}
+  function buildForm(){
+    if(modo==='lote'){
+      // Lote (sem brinco): sem prenhez confirmada fica Pendente e o
+      // touro NAO e registrado; com prenhas preenchidas vira Prenha
+      // e o touro vai nas observacoes (regra do Angelo).
+      const prenhas=form.prenhas===''?null:parseInt(form.prenhas)
+      return {animalId:'',tipo:form.tipo,data:form.data,resultado:prenhas!=null?'Prenha':'Pendente',obs:form.obs,sedeId:form.sedeId,quantidade:form.quantidade===''?null:parseInt(form.quantidade),prenhas}
+    }
+    return {animalId:form.animalId,tipo:form.tipo,data:form.data,resultado:form.resultado,obs:form.obs,sedeId:form.sedeId,quantidade:null,prenhas:null}
+  }
+  async function salvarNovo(){await add({id:genId(),...buildForm()});setModal(null);reset();}
+  async function salvarEdit(){if(!sel)return;await update(sel.id,buildForm());setModal(null);reset();}
   async function confirmarDel(){if(!sel)return;await remove(sel.id);setSelected(p=>p.filter(id=>id!==sel.id));setModal(null);setSel(null);}
   async function aplicarLote(){
     const obj={}
@@ -1127,18 +1242,28 @@ function Reproducao({animais,sedes,user}){
       {loading?<Loading/>:<div style={{overflowX:'auto'}}>
         <table style={{width:'100%',borderCollapse:'collapse',minWidth:780}}>
           <thead><tr>{canEdit&&<Th><input type='checkbox' checked={allVisibleSelected} onChange={toggleVisible} style={checkStyle}/></Th>}<Th>Animal</Th><Th>Tipo</Th><Th>Data</Th><Th>Resultado</Th><Th>Sede</Th><Th>Obs.</Th>{canEdit&&<Th>Acoes</Th>}</tr></thead>
-          <tbody>{rows.map(r=>{const a=animais.find(x=>x.id===r.animalId);const sede=sedes.find(s=>s.id===r.sedeId);const marcado=selected.includes(r.id);return <TR key={r.id}>{canEdit&&<Td><input type='checkbox' checked={marcado} onChange={()=>toggleOne(r.id)} style={checkStyle}/></Td>}<Td s={{fontWeight:700,color:Y}}>{a?a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')':'-'}</Td><Td><Badge label={r.tipo} color={tColor[r.tipo]||D1}/></Td><Td s={{color:D1}}>{fmtDate(r.data)}</Td><Td><Badge label={r.resultado} color={rColor[r.resultado]||D1} dot/></Td><Td s={{color:D1,fontSize:12}}>{sede?.nome||'-'}</Td><Td s={{color:D1}}>{r.obs||'-'}</Td>{canEdit&&<Td><ActBtns onEdit={()=>{setSel(r);loadF(r);setModal('edit');}} onDel={()=>{setSel(r);setModal('delete');}}/></Td>}</TR>})}</tbody>
+          <tbody>{rows.map(r=>{const a=animais.find(x=>x.id===r.animalId);const sede=sedes.find(s=>s.id===r.sedeId);const marcado=selected.includes(r.id);return <TR key={r.id}>{canEdit&&<Td><input type='checkbox' checked={marcado} onChange={()=>toggleOne(r.id)} style={checkStyle}/></Td>}<Td s={{fontWeight:700,color:Y}}>{a?a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')':('Lote · '+(sede?.nome||'-')+(r.quantidade?' · '+r.quantidade+' inseminadas':'')+(r.prenhas?' · '+r.prenhas+' prenhas':''))}</Td><Td><Badge label={r.tipo} color={tColor[r.tipo]||D1}/></Td><Td s={{color:D1}}>{fmtDate(r.data)}</Td><Td><Badge label={r.resultado} color={rColor[r.resultado]||D1} dot/></Td><Td s={{color:D1,fontSize:12}}>{sede?.nome||'-'}</Td><Td s={{color:D1}}>{r.obs||'-'}</Td>{canEdit&&<Td><ActBtns onEdit={()=>{setSel(r);loadF(r);setModal('edit');}} onDel={()=>{setSel(r);setModal('delete');}}/></Td>}</TR>})}</tbody>
         </table>
         {rows.length===0&&<Empty/>}
       </div>}
     </div>
     {(modal==='new'||modal==='edit')&&<Modal title={modal==='edit'?'Editar Registro Reprodutivo':'Novo Registro Reprodutivo'} onClose={()=>{setModal(null);reset();}}>
       <div style={{display:'flex',flexDirection:'column',gap:13}}>
-        <Inp label='Animal' value={form.animalId} onChange={v=>fv({animalId:v})} opts={animais.map(a=>({v:a.id,l:a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')'}))}/>
+        <div style={{display:'flex',gap:8}}>
+          <button onClick={()=>setModo('animal')} style={{flex:1,padding:'10px',borderRadius:10,cursor:'pointer',fontWeight:700,fontSize:13,border:'1px solid '+(modo==='animal'?Y:B),background:modo==='animal'?Y+'18':CARD2,color:modo==='animal'?Y:D1}}>Animal individual</button>
+          <button onClick={()=>setModo('lote')} style={{flex:1,padding:'10px',borderRadius:10,cursor:'pointer',fontWeight:700,fontSize:13,border:'1px solid '+(modo==='lote'?Y:B),background:modo==='lote'?Y+'18':CARD2,color:modo==='lote'?Y:D1}}>Lote (sem brinco)</button>
+        </div>
+        {modo==='animal'&&<Inp label='Animal' value={form.animalId} onChange={v=>fv({animalId:v})} opts={animais.map(a=>({v:a.id,l:a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')'}))}/>}
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Tipo' value={form.tipo} onChange={v=>fv({tipo:v})} opts={tipoOpts}/><Inp label='Data' value={form.data} onChange={v=>fv({data:v})} type='date'/></div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Resultado' value={form.resultado} onChange={v=>fv({resultado:v})} opts={resultadoOpts}/><Inp label='Sede' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedeOpts}/></div>
-        <Inp label='Observacoes' value={form.obs} onChange={v=>fv({obs:v})}/>
-        <MFooter onCancel={()=>{setModal(null);reset();}} onSave={modal==='edit'?salvarEdit:salvarNovo} label={modal==='edit'?'Salvar Alteracoes':'Salvar Registro'} disabled={!form.animalId}/>
+        {modo==='animal'
+          ?<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Resultado' value={form.resultado} onChange={v=>fv({resultado:v})} opts={resultadoOpts}/><Inp label='Sede' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedeOpts}/></div>
+          :<>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Quantidade inseminada (cabeças)' value={form.quantidade} onChange={v=>fv({quantidade:v})} type='number'/><Inp label='Sede' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedeOpts}/></div>
+            <Inp label='Prenhas confirmadas (opcional)' value={form.prenhas} onChange={v=>fv({prenhas:v})} type='number' ph='Deixe vazio enquanto não confirmar a prenhez'/>
+            <div style={{background:BL+'12',border:'1px solid '+BL+'35',borderRadius:10,padding:12,color:D1,fontSize:12,lineHeight:1.5}}>Sem prenhez confirmada, o registro fica <b>Pendente</b> e o touro <b>não</b> é anotado. Ao confirmar, preencha as prenhas e anote o touro nas observações — o resultado vira <b>Prenha</b> automaticamente.</div>
+          </>}
+        <Inp label='Observacoes' value={form.obs} onChange={v=>fv({obs:v})} ph={modo==='lote'?'Ex.: Touro: nome do touro (só com a prenhez confirmada)':''}/>
+        <MFooter onCancel={()=>{setModal(null);reset();}} onSave={modal==='edit'?salvarEdit:salvarNovo} label={modal==='edit'?'Salvar Alteracoes':'Salvar Registro'} disabled={modo==='animal'?!form.animalId:!form.sedeId}/>
       </div>
     </Modal>}
     {modal==='delete'&&sel&&<Modal title='Excluir Registro' onClose={()=>{setModal(null);setSel(null);}}>
@@ -2307,6 +2432,7 @@ function Ico({n,s}){const P={
 dashboard:<><rect x='3' y='3' width='7' height='9' rx='1'/><rect x='14' y='3' width='7' height='5' rx='1'/><rect x='14' y='12' width='7' height='9' rx='1'/><rect x='3' y='16' width='7' height='5' rx='1'/></>,
 graficos:<><line x1='6' y1='20' x2='6' y2='14'/><line x1='12' y1='20' x2='12' y2='9'/><line x1='18' y1='20' x2='18' y2='4'/></>,
 rebanho:<><path d='M3 4c0 4 1.8 6.4 4 7.6'/><path d='M21 4c0 4-1.8 6.4-4 7.6'/><circle cx='12' cy='14' r='5.5'/><path d='M9.5 16.6c.8.7 1.6 1 2.5 1s1.7-.3 2.5-1'/></>,
+lotes:<><path d='m12 3 9 4.9-9 4.9-9-4.9L12 3Z'/><path d='m3 12.7 9 4.9 9-4.9'/><path d='m3 17.4 9 4.9 9-4.9'/></>,
 reproducao:<><path d='M10 2.5h4'/><path d='M10 2.5v5.2L4.6 18.5A2.2 2.2 0 0 0 6.6 21.5h10.8a2.2 2.2 0 0 0 2-2.9L14 7.7V2.5'/><path d='M7.5 14h9'/></>,
 manejos:<><path d='M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1'/><path d='M8 15v1.5A5.5 5.5 0 0 0 13.5 22a5.5 5.5 0 0 0 5.5-5.5V13'/><circle cx='19' cy='10' r='2.5'/></>,
 semen:<><line x1='12' y1='3' x2='12' y2='21'/><line x1='4.2' y1='7.5' x2='19.8' y2='16.5'/><line x1='19.8' y1='7.5' x2='4.2' y2='16.5'/></>,
@@ -2348,6 +2474,7 @@ const NAV=[
   {id:'dashboard',icon:'dashboard',label:'Dashboard',g:'Principal'},
   {id:'graficos',icon:'graficos',label:'Gráficos',g:'Principal'},
   {id:'rebanho',icon:'rebanho',label:'Rebanho',g:'Zootecnia'},
+  {id:'lotes',icon:'lotes',label:'Lotes',g:'Zootecnia'},
   {id:'reproducao',icon:'reproducao',label:'Reprodução',g:'Zootecnia'},
   {id:'manejos',icon:'manejos',label:'Manejos',g:'Zootecnia'},
   {id:'semen',icon:'semen',label:'Controle de Sêmen',g:'Zootecnia'},
@@ -2377,6 +2504,7 @@ export default function App(){
   const {rows:agenda}=useTable('agenda',dataEnabled)
   const {rows:reproducao}=useTable('reproducao',dataEnabled)
   const {rows:clientes}=useTable('clientes',dataEnabled)
+  const {rows:lotes}=useTable('lotes',dataEnabled)
 
   useEffect(()=>{
     let active=true
@@ -2552,9 +2680,10 @@ export default function App(){
         <div style={{width:34,height:34,borderRadius:9,background:Y+'18',border:'1px solid '+Y+'40',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,color:Y,fontSize:14}}>{user.nome?.charAt(0)}</div>
       </div>
       <div style={{flex:1,overflow:'auto',padding:col?'20px 14px':'26px 28px'}}>
-        {mod==='dashboard'&&<Dashboard animais={animais} financeiro={financeiro} estoque={estoque} manejos={manejos} agenda={agenda} sedes={sedes}/>}
+        {mod==='dashboard'&&<Dashboard animais={animais} financeiro={financeiro} estoque={estoque} manejos={manejos} agenda={agenda} sedes={sedes} lotes={lotes}/>}
         {mod==='graficos'&&<Graficos animais={animais} financeiro={financeiro} reproducao={reproducao} manejos={manejos} sedes={sedes}/>}
         {mod==='rebanho'&&<Rebanho sedes={sedes} user={user}/>}
+        {mod==='lotes'&&<Lotes sedes={sedes} user={user}/>}
         {mod==='reproducao'&&<Reproducao animais={animais} sedes={sedes} user={user}/>}
         {mod==='manejos'&&<Manejos sedes={sedes} user={user}/>}
         {mod==='semen'&&<Semen sedes={sedes} user={user}/>}
