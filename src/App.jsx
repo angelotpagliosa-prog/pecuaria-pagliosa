@@ -1162,11 +1162,12 @@ function Financeiro({clientes,user}){
 // ── REPRODUCAO ────────────────────────────────────────────
 function Reproducao({animais,sedes,user}){
   const {rows,loading,add,update,remove,setRows}=useTable('reproducao')
-  const makeBlank=()=>({animalId:animais[0]?.id||'',tipo:'IATF',data:'',resultado:'Pendente',obs:'',sedeId:sedes[0]?.id||'',quantidade:'',prenhas:''})
+  const makeBlank=()=>({animalId:animais[0]?.id||'',tipo:'IATF',data:'',resultado:'Pendente',obs:'',sedeId:sedes[0]?.id||'',quantidade:'',prenhas:'',touro:'',inseminador:'',dg30Data:'',dg30Resultado:'',dg30Prenhas:'',dg90Data:'',dg90Resultado:'',dg90Prenhas:''})
   const [modal,setModal]=useState(null),[sel,setSel]=useState(null),[form,setForm]=useState(makeBlank())
   const [modo,setModo]=useState('animal')
   const [selected,setSelected]=useState([])
   const [bulk,setBulk]=useState({tipo:'',resultado:'',sedeId:''})
+  const [indOpen,setIndOpen]=useState(false),[indSede,setIndSede]=useState('')
   const fv=v=>setForm(p=>({...p,...v}))
   const tColor={IATF:PU,DG:BL,Parto:G,'Monta Natural':Y}
   const rColor={Prenha:G,Vazia:R,Pendente:Y,Normal:BL}
@@ -1175,16 +1176,20 @@ function Reproducao({animais,sedes,user}){
   const selectedVisible=visibleIds.filter(id=>selected.includes(id)).length
   const allVisibleSelected=visibleIds.length>0&&selectedVisible===visibleIds.length
   function reset(){setForm(makeBlank());setSel(null);setModo('animal');}
-  function loadF(r){setModo(r.animalId?'animal':'lote');setForm({animalId:r.animalId||animais[0]?.id||'',tipo:r.tipo||'IATF',data:r.data||'',resultado:r.resultado||'Pendente',obs:r.obs||'',sedeId:r.sedeId||sedes[0]?.id||'',quantidade:r.quantidade!=null?String(r.quantidade):'',prenhas:r.prenhas!=null?String(r.prenhas):''});}
+  function loadF(r){setModo(r.animalId?'animal':'lote');setForm({animalId:r.animalId||animais[0]?.id||'',tipo:r.tipo||'IATF',data:r.data||'',resultado:r.resultado||'Pendente',obs:r.obs||'',sedeId:r.sedeId||sedes[0]?.id||'',quantidade:r.quantidade!=null?String(r.quantidade):'',prenhas:r.prenhas!=null?String(r.prenhas):'',touro:r.touro||'',inseminador:r.inseminador||'',dg30Data:r.dg30Data||'',dg30Resultado:r.dg30Resultado||'',dg30Prenhas:r.dg30Prenhas!=null?String(r.dg30Prenhas):'',dg90Data:r.dg90Data||'',dg90Resultado:r.dg90Resultado||'',dg90Prenhas:r.dg90Prenhas!=null?String(r.dg90Prenhas):''});}
   function buildForm(){
+    // Fase 6: touro/semen e inseminador sao registrados JA na
+    // inseminacao (estatistica de uso e dos graficos); a
+    // paternidade do bezerro continua so com a prenhez
+    // confirmada (regra do Angelo, inalterada).
+    const dgComum={touro:form.touro||null,inseminador:form.inseminador||null,dg30Data:form.dg30Data||null,dg90Data:form.dg90Data||null}
     if(modo==='lote'){
-      // Lote (sem brinco): sem prenhez confirmada fica Pendente e o
-      // touro NAO e registrado; com prenhas preenchidas vira Prenha
-      // e o touro vai nas observacoes (regra do Angelo).
+      // Lote (sem brinco): sem prenhez confirmada fica Pendente;
+      // com prenhas preenchidas vira Prenha automaticamente.
       const prenhas=form.prenhas===''?null:parseInt(form.prenhas)
-      return {animalId:'',tipo:form.tipo,data:form.data,resultado:prenhas!=null?'Prenha':'Pendente',obs:form.obs,sedeId:form.sedeId,quantidade:form.quantidade===''?null:parseInt(form.quantidade),prenhas}
+      return {animalId:'',tipo:form.tipo,data:form.data,resultado:prenhas!=null?'Prenha':'Pendente',obs:form.obs,sedeId:form.sedeId,quantidade:form.quantidade===''?null:parseInt(form.quantidade),prenhas,...dgComum,dg30Resultado:null,dg90Resultado:null,dg30Prenhas:form.dg30Prenhas===''?null:parseInt(form.dg30Prenhas),dg90Prenhas:form.dg90Prenhas===''?null:parseInt(form.dg90Prenhas)}
     }
-    return {animalId:form.animalId,tipo:form.tipo,data:form.data,resultado:form.resultado,obs:form.obs,sedeId:form.sedeId,quantidade:null,prenhas:null}
+    return {animalId:form.animalId,tipo:form.tipo,data:form.data,resultado:form.resultado,obs:form.obs,sedeId:form.sedeId,quantidade:null,prenhas:null,...dgComum,dg30Resultado:form.dg30Resultado||null,dg90Resultado:form.dg90Resultado||null,dg30Prenhas:null,dg90Prenhas:null}
   }
   async function salvarNovo(){await add({id:genId(),...buildForm()});setModal(null);reset();}
   async function salvarEdit(){if(!sel)return;await update(sel.id,buildForm());setModal(null);reset();}
@@ -1219,13 +1224,52 @@ function Reproducao({animais,sedes,user}){
   function toggleVisible(){setSelected(p=>allVisibleSelected?p.filter(id=>!visibleIds.includes(id)):[...new Set([...p,...visibleIds])]);}
   const tipoOpts=['IATF','DG','Parto','Monta Natural'].map(t=>({v:t,l:t}))
   const resultadoOpts=['Pendente','Prenha','Vazia','Normal'].map(t=>({v:t,l:t}))
+  const dgResOpts=[{v:'',l:'Não realizado'},{v:'Prenha',l:'Prenha'},{v:'Vazia',l:'Vazia'}]
   const sedeOpts=sedes.map(s=>({v:s.id,l:s.nome}))
   const bulkTipoOpts=[{v:'',l:'Manter tipo atual'},...tipoOpts]
   const bulkResultadoOpts=[{v:'',l:'Manter resultado atual'},...resultadoOpts]
   const bulkSedeOpts=[{v:'',l:'Manter sede atual'},...sedeOpts]
   const checkStyle={width:16,height:16,accentColor:Y,cursor:'pointer'}
+  // ── Indicadores (Fase 6) — calculados das linhas de reproducao ──
+  const indRows=indSede?rows.filter(r=>r.sedeId===indSede):rows
+  const ttInd={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
+  const cardInd={background:CARD2,border:'1px solid '+B,borderRadius:14,padding:18}
+  const indTitulo={color:TX,fontWeight:700,fontSize:13.5,marginBottom:14,display:'flex',alignItems:'center',gap:8}
+  const semDados=<div style={{color:D2,textAlign:'center',padding:'38px 0',fontSize:13}}>Sem dados ainda</div>
+  function acumPrenhez(map,key,r){
+    if(!map[key])map[key]={p:0,d:0}
+    if(r.animalId){if(r.resultado==='Prenha'){map[key].p+=1;map[key].d+=1}else if(r.resultado==='Vazia'){map[key].d+=1}}
+    else if(r.prenhas!=null&&r.prenhas!==''&&r.quantidade){map[key].p+=Number(r.prenhas)||0;map[key].d+=Number(r.quantidade)||0}
+  }
+  const usoMap={};indRows.forEach(r=>{if(!r.touro)return;const q=r.animalId?1:(parseInt(r.quantidade)||0);if(q>0)usoMap[r.touro]=(usoMap[r.touro]||0)+q})
+  const usoData=Object.keys(usoMap).map(k=>({name:k,valor:usoMap[k]})).sort((a,b)=>b.valor-a.valor)
+  const usoTotal=usoData.reduce((s,d)=>s+d.valor,0)
+  const taxaMap={};indRows.forEach(r=>{if(r.touro)acumPrenhez(taxaMap,r.touro,r)})
+  const taxaData=Object.keys(taxaMap).filter(k=>taxaMap[k].d>0).map(k=>({name:k,taxa:Math.round(taxaMap[k].p/taxaMap[k].d*1000)/10,prenhas:taxaMap[k].p,total:taxaMap[k].d})).sort((a,b)=>b.taxa-a.taxa)
+  const sedeMap={};rows.forEach(r=>{if(r.sedeId)acumPrenhez(sedeMap,r.sedeId,r)})
+  const sedeTaxaData=sedes.filter(s=>sedeMap[s.id]&&sedeMap[s.id].d>0).map(s=>({name:s.nome,taxa:Math.round(sedeMap[s.id].p/sedeMap[s.id].d*1000)/10,prenhas:sedeMap[s.id].p,total:sedeMap[s.id].d}))
+  let dg30Tot=0,dg90Tot=0
+  indRows.forEach(r=>{if(r.animalId){if(r.dg30Resultado==='Prenha')dg30Tot+=1;if(r.dg90Resultado==='Prenha')dg90Tot+=1}else{dg30Tot+=Number(r.dg30Prenhas||0);dg90Tot+=Number(r.dg90Prenhas||0)}})
+  const dgPerda=Math.max(dg30Tot-dg90Tot,0)
+  const dgData=[{name:'Prenhezes confirmadas','DG 30':dg30Tot,'DG 90':dg90Tot}]
+  const indSedeOpts=[{v:'',l:'Todas as sedes'},...sedeOpts]
   return <div>
     <SH title='Reprodução' icon='reproducao' action={canEdit&&<Btn onClick={()=>{reset();setModal('new')}}>+ Novo Registro</Btn>}/>
+    <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,marginBottom:16,overflow:'hidden'}}>
+      <button onClick={()=>setIndOpen(!indOpen)} style={{width:'100%',background:'transparent',border:'none',cursor:'pointer',padding:'14px 16px',display:'flex',alignItems:'center',justifyContent:'space-between',color:TX,fontFamily:'inherit'}}>
+        <span style={{fontWeight:800,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='dashboard' s={16}/>Indicadores de Reprodução</span>
+        <span style={{color:Y,fontWeight:800,fontSize:15}}>{indOpen?'▾':'▸'}</span>
+      </button>
+      {indOpen&&<div style={{padding:'0 16px 16px'}}>
+        <div style={{maxWidth:280,marginBottom:16}}><Inp label='Sede' value={indSede} onChange={v=>setIndSede(v)} opts={indSedeOpts}/></div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:16}}>
+          <div style={cardInd}><div style={indTitulo}><Ico n='dna' s={15}/>Uso de touros</div>{usoData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><PieChart><Pie data={usoData} dataKey='valor' nameKey='name' cx='50%' cy='50%' innerRadius={52} outerRadius={80} paddingAngle={3} cornerRadius={4} stroke={CARD2} strokeWidth={2} label={false}>{usoData.map((e,i)=><Cell key={i} fill={CHART_COLORS[i%CHART_COLORS.length]}/>)}</Pie><Tooltip {...ttInd} formatter={(v,nome)=>[v+' inseminações ('+(usoTotal?Math.round(v/usoTotal*1000)/10:0)+'%)',nome]}/><Legend wrapperStyle={{color:D1,fontSize:12}} iconType='circle' iconSize={8} formatter={(v,entry)=>v+' ('+((entry&&entry.payload&&entry.payload.valor!==undefined)?entry.payload.valor:'')+')'}/></PieChart></ResponsiveContainer>}</div>
+          <div style={cardInd}><div style={indTitulo}><Ico n='reproducao' s={15}/>Taxa de prenhez por touro</div>{taxaData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><BarChart data={taxaData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={38} domain={[0,100]} tickFormatter={v=>v+'%'}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={(v,nome,props)=>[v+'% ('+(props&&props.payload?props.payload.prenhas+'/'+props.payload.total:'')+' prenhes)','Taxa de prenhez']}/><Bar dataKey='taxa' name='Taxa de prenhez' fill={Y} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
+          <div style={cardInd}><div style={indTitulo}><Ico n='sedes' s={15}/>Prenhez por sede</div>{sedeTaxaData.length===0?semDados:<ResponsiveContainer width='100%' height={220}><BarChart data={sedeTaxaData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={38} domain={[0,100]} tickFormatter={v=>v+'%'}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={(v,nome,props)=>[v+'% ('+(props&&props.payload?props.payload.prenhas+'/'+props.payload.total:'')+' prenhes)','Taxa de prenhez']}/><Bar dataKey='taxa' name='Taxa de prenhez' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>}</div>
+          <div style={cardInd}><div style={indTitulo}><Ico n='check' s={15}/>DG 30 × DG 90</div>{(dg30Tot===0&&dg90Tot===0)?semDados:<><ResponsiveContainer width='100%' height={200}><BarChart data={dgData}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={28}/><Tooltip {...ttInd} cursor={{fill:'rgba(201,162,39,0.06)'}}/><Legend wrapperStyle={{color:D1,fontSize:12}}/><Bar dataKey='DG 30' fill={BL} radius={[6,6,0,0]}/><Bar dataKey='DG 90' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer><div style={{color:D1,fontSize:12,marginTop:10,textAlign:'center'}}>Perda entre DG30 e DG90: <b style={{color:dgPerda>0?R:G}}>{dgPerda}</b>{dg30Tot>0?' ('+(Math.round(dgPerda/dg30Tot*1000)/10)+'% das prenhezes do DG30)':''}</div></>}</div>
+        </div>
+      </div>}
+    </div>
     {canEdit&&<div style={{display:'flex',gap:10,marginBottom:16,flexWrap:'wrap'}}>
       <button onClick={toggleVisible} disabled={rows.length===0} style={{background:allVisibleSelected?Y+'18':CARD2,border:'1px solid '+(allVisibleSelected?Y:B),borderRadius:9,padding:'9px 14px',fontSize:13,color:allVisibleSelected?Y:D1,fontWeight:700,cursor:rows.length===0?'not-allowed':'pointer'}}>{allVisibleSelected?'Desmarcar todos':'Selecionar todos'}</button>
       <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',fontSize:13,color:D1}}>{rows.length} registro(s)</div>
@@ -1242,7 +1286,7 @@ function Reproducao({animais,sedes,user}){
       {loading?<Loading/>:<div style={{overflowX:'auto'}}>
         <table style={{width:'100%',borderCollapse:'collapse',minWidth:780}}>
           <thead><tr>{canEdit&&<Th><input type='checkbox' checked={allVisibleSelected} onChange={toggleVisible} style={checkStyle}/></Th>}<Th>Animal</Th><Th>Tipo</Th><Th>Data</Th><Th>Resultado</Th><Th>Sede</Th><Th>Obs.</Th>{canEdit&&<Th>Acoes</Th>}</tr></thead>
-          <tbody>{rows.map(r=>{const a=animais.find(x=>x.id===r.animalId);const sede=sedes.find(s=>s.id===r.sedeId);const marcado=selected.includes(r.id);return <TR key={r.id}>{canEdit&&<Td><input type='checkbox' checked={marcado} onChange={()=>toggleOne(r.id)} style={checkStyle}/></Td>}<Td s={{fontWeight:700,color:Y}}>{a?a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')':('Lote · '+(sede?.nome||'-')+(r.quantidade?' · '+r.quantidade+' inseminadas':'')+(r.prenhas?' · '+r.prenhas+' prenhas':''))}</Td><Td><Badge label={r.tipo} color={tColor[r.tipo]||D1}/></Td><Td s={{color:D1}}>{fmtDate(r.data)}</Td><Td><Badge label={r.resultado} color={rColor[r.resultado]||D1} dot/></Td><Td s={{color:D1,fontSize:12}}>{sede?.nome||'-'}</Td><Td s={{color:D1}}>{r.obs||'-'}</Td>{canEdit&&<Td><ActBtns onEdit={()=>{setSel(r);loadF(r);setModal('edit');}} onDel={()=>{setSel(r);setModal('delete');}}/></Td>}</TR>})}</tbody>
+          <tbody>{rows.map(r=>{const a=animais.find(x=>x.id===r.animalId);const sede=sedes.find(s=>s.id===r.sedeId);const marcado=selected.includes(r.id);return <TR key={r.id}>{canEdit&&<Td><input type='checkbox' checked={marcado} onChange={()=>toggleOne(r.id)} style={checkStyle}/></Td>}<Td s={{fontWeight:700,color:Y}}>{a?a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')':('Lote · '+(sede?.nome||'-')+(r.quantidade?' · '+r.quantidade+' inseminadas':'')+(r.prenhas?' · '+r.prenhas+' prenhas':''))}{(r.touro||r.inseminador)&&<div style={{fontWeight:400,color:D2,fontSize:11,marginTop:3}}>{r.touro?'Touro: '+r.touro:''}{r.touro&&r.inseminador?' · ':''}{r.inseminador?'Insem.: '+r.inseminador:''}</div>}</Td><Td><Badge label={r.tipo} color={tColor[r.tipo]||D1}/></Td><Td s={{color:D1}}>{fmtDate(r.data)}</Td><Td><div style={{display:'flex',flexDirection:'column',gap:4,alignItems:'flex-start'}}><Badge label={r.resultado} color={rColor[r.resultado]||D1} dot/>{r.dg30Resultado?<Badge label={'DG30: '+r.dg30Resultado} color={r.dg30Resultado==='Prenha'?G:R}/>:r.dg30Prenhas!=null?<Badge label={'DG30: '+r.dg30Prenhas+' prenhas'} color={BL}/>:null}{r.dg90Resultado?<Badge label={'DG90: '+r.dg90Resultado} color={r.dg90Resultado==='Prenha'?G:R}/>:r.dg90Prenhas!=null?<Badge label={'DG90: '+r.dg90Prenhas+' prenhas'} color={BL}/>:null}</div></Td><Td s={{color:D1,fontSize:12}}>{sede?.nome||'-'}</Td><Td s={{color:D1}}>{r.obs||'-'}</Td>{canEdit&&<Td><ActBtns onEdit={()=>{setSel(r);loadF(r);setModal('edit');}} onDel={()=>{setSel(r);setModal('delete');}}/></Td>}</TR>})}</tbody>
         </table>
         {rows.length===0&&<Empty/>}
       </div>}
@@ -1255,14 +1299,22 @@ function Reproducao({animais,sedes,user}){
         </div>
         {modo==='animal'&&<Inp label='Animal' value={form.animalId} onChange={v=>fv({animalId:v})} opts={animais.map(a=>({v:a.id,l:a.brinco+' - '+(a.nome||a.raca)+' ('+(a.especie||'Bovino')+')'}))}/>}
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Tipo' value={form.tipo} onChange={v=>fv({tipo:v})} opts={tipoOpts}/><Inp label='Data' value={form.data} onChange={v=>fv({data:v})} type='date'/></div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Touro / sêmen' value={form.touro} onChange={v=>fv({touro:v})} ph='Ex.: SUBSTANCIAL'/><Inp label='Inseminador' value={form.inseminador} onChange={v=>fv({inseminador:v})} ph='Ex.: Angelo'/></div>
         {modo==='animal'
           ?<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Resultado' value={form.resultado} onChange={v=>fv({resultado:v})} opts={resultadoOpts}/><Inp label='Sede' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedeOpts}/></div>
           :<>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='Quantidade inseminada (cabeças)' value={form.quantidade} onChange={v=>fv({quantidade:v})} type='number'/><Inp label='Sede' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedeOpts}/></div>
             <Inp label='Prenhas confirmadas (opcional)' value={form.prenhas} onChange={v=>fv({prenhas:v})} type='number' ph='Deixe vazio enquanto não confirmar a prenhez'/>
-            <div style={{background:BL+'12',border:'1px solid '+BL+'35',borderRadius:10,padding:12,color:D1,fontSize:12,lineHeight:1.5}}>Sem prenhez confirmada, o registro fica <b>Pendente</b> e o touro <b>não</b> é anotado. Ao confirmar, preencha as prenhas e anote o touro nas observações — o resultado vira <b>Prenha</b> automaticamente.</div>
+            <div style={{background:BL+'12',border:'1px solid '+BL+'35',borderRadius:10,padding:12,color:D1,fontSize:12,lineHeight:1.5}}>Sem prenhez confirmada, o registro fica <b>Pendente</b>. O touro/sêmen e o inseminador ficam registrados desde a inseminação (estatística de uso); a paternidade só é atribuída com a prenhez confirmada. Ao preencher as prenhas, o resultado vira <b>Prenha</b> automaticamente.</div>
           </>}
-        <Inp label='Observacoes' value={form.obs} onChange={v=>fv({obs:v})} ph={modo==='lote'?'Ex.: Touro: nome do touro (só com a prenhez confirmada)':''}/>
+        <div style={{borderTop:'1px solid '+B,paddingTop:12}}>
+          <div style={{color:TX,fontWeight:700,fontSize:13,marginBottom:10}}>Diagnósticos de gestação</div>
+          <div style={{display:'flex',flexDirection:'column',gap:12}}>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='DG 30 dias — data' value={form.dg30Data} onChange={v=>fv({dg30Data:v})} type='date'/>{modo==='animal'?<Inp label='DG 30 dias — resultado' value={form.dg30Resultado} onChange={v=>fv({dg30Resultado:v})} opts={dgResOpts}/>:<Inp label='DG 30 dias — prenhas (cab.)' value={form.dg30Prenhas} onChange={v=>fv({dg30Prenhas:v})} type='number' ph='Nº de prenhas no DG30'/>}</div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><Inp label='DG 90 dias — data' value={form.dg90Data} onChange={v=>fv({dg90Data:v})} type='date'/>{modo==='animal'?<Inp label='DG 90 dias — resultado' value={form.dg90Resultado} onChange={v=>fv({dg90Resultado:v})} opts={dgResOpts}/>:<Inp label='DG 90 dias — prenhas (cab.)' value={form.dg90Prenhas} onChange={v=>fv({dg90Prenhas:v})} type='number' ph='Nº de prenhas no DG90'/>}</div>
+          </div>
+        </div>
+        <Inp label='Observacoes' value={form.obs} onChange={v=>fv({obs:v})} ph={modo==='lote'?'Ex.: protocolo IATF, lote de vacas da invernada':''}/>
         <MFooter onCancel={()=>{setModal(null);reset();}} onSave={modal==='edit'?salvarEdit:salvarNovo} label={modal==='edit'?'Salvar Alteracoes':'Salvar Registro'} disabled={modo==='animal'?!form.animalId:!form.sedeId}/>
       </div>
     </Modal>}
