@@ -533,6 +533,157 @@ function Lotes({sedes,user}){
   </div>
 }
 
+// ── ERVA-MATE ─────────────────────────────────────────────
+// Controle de extracao/venda de erva-mate por carga de caminhao:
+// peso bruto (carregado) - tara (vazio) = peso liquido (kg);
+// arroba de 15 kg: valor = (liquido/15) x preco por arroba.
+// Cada venda tambem lanca receita no Financeiro (id 'erva-'+id da carga),
+// sincronizada na edicao e na exclusao.
+function ErvaMate({sedes,user}){
+  const {rows,loading,add,update,remove}=useTable('erva_mate')
+  const {rows:finRows,add:addFin,update:updateFin,remove:removeFin}=useTable('financeiro')
+  const canEdit=user.perfil!=='funcionario'
+  const [modal,setModal]=useState(null),[sel,setSel]=useState(null)
+  const makeBlank=()=>({data:todayISO(),sedeId:sedes[0]?.id||'',quemRetirou:'',tipoRetirada:'funcionario',pesoBruto:'',tara:'',precoArroba:'',obs:''})
+  const [form,setForm]=useState(makeBlank())
+  const [fSede,setFSede]=useState(''),[busca,setBusca]=useState(''),[fTipo,setFTipo]=useState('')
+  const fv=v=>setForm(p=>({...p,...v}))
+  const num=v=>parseFloat(String(v??'').replace(',','.'))||0
+  const round2=n=>Math.round(n*100)/100
+  const fmtKg=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg'
+  const fmtArr=n=>Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})
+  const sedeNome=id=>sedes.find(s=>s.id===id)?.nome||'-'
+  const tipoDe=r=>r.tipoRetirada==='terceirizado'?'terceirizado':'funcionario'
+  const listaBase=rows.filter(r=>(fSede===''||r.sedeId===fSede)&&(busca.trim()===''||(r.quemRetirou||'').toLowerCase().includes(busca.trim().toLowerCase())))
+  const lista=listaBase
+    .filter(r=>fTipo===''||tipoDe(r)===fTipo)
+    .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))
+  const splitTipo=t=>{const l=listaBase.filter(r=>tipoDe(r)===t);return {kg:l.reduce((s2,r)=>s2+Number(r.pesoLiquido||0),0),valor:l.reduce((s2,r)=>s2+Number(r.valorTotal||0),0),cargas:l.length}}
+  const splitFunc=splitTipo('funcionario'),splitTerc=splitTipo('terceirizado')
+  const totalLiquido=lista.reduce((s,r)=>s+Number(r.pesoLiquido||0),0)
+  const totalValor=lista.reduce((s,r)=>s+Number(r.valorTotal||0),0)
+  const totalArrobas=totalLiquido/15
+  const precoMedio=totalArrobas>0?totalValor/totalArrobas:0
+  // Previa ao vivo do formulario
+  const pBruto=num(form.pesoBruto),pTara=num(form.tara),pPreco=num(form.precoArroba)
+  const pLiquido=pBruto-pTara,pArrobas=pLiquido>0?pLiquido/15:0,pTotal=pArrobas*pPreco
+  function buildObj(){
+    const liquido=round2(pBruto-pTara)
+    return {data:form.data||todayISO(),sedeId:form.sedeId,quemRetirou:form.quemRetirou.trim(),tipoRetirada:form.tipoRetirada==='terceirizado'?'terceirizado':'funcionario',pesoBruto:pBruto,tara:pTara,pesoLiquido:liquido,precoArroba:pPreco,valorTotal:round2((liquido/15)*pPreco),obs:form.obs||''}
+  }
+  function finObj(ervaId,obj){
+    return {id:'erva-'+ervaId,tipo:'venda',categoria:'Erva-Mate',descricao:'Venda erva-mate — '+obj.quemRetirou+' ('+(obj.tipoRetirada==='terceirizado'?'terceirizado':'funcionário')+', '+sedeNome(obj.sedeId)+')',valor:obj.valorTotal,data:obj.data,clienteId:'',statusPagamento:'pago'}
+  }
+  function validar(){
+    if(!form.quemRetirou.trim()){alert('Informe quem retirou a erva-mate.');return false}
+    if(!form.sedeId){alert('Escolha a sede de onde a erva foi tirada.');return false}
+    if(!(pTara>0)||!(pBruto>pTara)){alert('Confira os pesos: o peso bruto (caminhão carregado) precisa ser maior que a tara (caminhão vazio).');return false}
+    if(!(pPreco>0)){alert('Informe o preço por arroba (15 kg).');return false}
+    return true
+  }
+  async function salvarNovo(){
+    if(!validar())return
+    const id=genId(),obj=buildObj()
+    try{
+      await add({id,...obj})
+      await addFin(finObj(id,obj))
+      setModal(null);setForm(makeBlank())
+    }catch(e){alert('Erro ao salvar: '+e.message)}
+  }
+  async function salvarEdit(){
+    if(!sel||!validar())return
+    const obj=buildObj(),fin=finObj(sel.id,obj)
+    try{
+      await update(sel.id,obj)
+      if(finRows.some(f=>f.id===fin.id))await updateFin(fin.id,{descricao:fin.descricao,valor:fin.valor,data:fin.data})
+      else await addFin(fin)
+      setModal(null)
+    }catch(e){alert('Erro ao salvar: '+e.message)}
+  }
+  async function confirmarDel(){
+    if(!sel)return
+    try{
+      await remove(sel.id)
+      await removeFin('erva-'+sel.id)
+      setModal(null)
+    }catch(e){alert('Erro ao excluir: '+e.message)}
+  }
+  function abrirEdit(r){
+    setSel(r)
+    setForm({data:r.data||todayISO(),sedeId:r.sedeId||sedes[0]?.id||'',quemRetirou:r.quemRetirou||'',tipoRetirada:r.tipoRetirada==='terceirizado'?'terceirizado':'funcionario',pesoBruto:String(r.pesoBruto??''),tara:String(r.tara??''),precoArroba:String(r.precoArroba??''),obs:r.obs||''})
+    setModal('edit')
+  }
+  const formBody=<div style={{display:'flex',flexDirection:'column',gap:13}}>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <Inp label='Data da retirada' value={form.data} onChange={v=>fv({data:v})} type='date'/>
+      <Inp label='Sede (localidade)' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedes.map(s=>({v:s.id,l:s.nome}))}/>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,alignItems:'end'}}>
+      <Inp label='Quem retirou' value={form.quemRetirou} onChange={v=>fv({quemRetirou:v})} ph='Nome de quem retirou a erva'/>
+      <div style={{display:'flex',flexDirection:'column',gap:5}}>
+        <label style={{color:D1,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>Tipo de retirada</label>
+        <div style={{display:'flex',gap:8}}>
+          {[['funcionario','Funcionário'],['terceirizado','Terceirizado']].map(t=><button key={t[0]} type='button' onClick={()=>fv({tipoRetirada:t[0]})} style={{flex:1,borderRadius:10,padding:'11px 8px',fontSize:13,fontWeight:700,cursor:'pointer',background:form.tipoRetirada===t[0]?Y+'22':CARD2,color:form.tipoRetirada===t[0]?Y:D1,border:'1px solid '+(form.tipoRetirada===t[0]?Y:B)}}>{t[1]}</button>)}
+        </div>
+      </div>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <Inp label='Peso bruto — caminhão carregado (kg)' value={form.pesoBruto} onChange={v=>fv({pesoBruto:v})} type='number' ph='Ex.: 18500'/>
+      <Inp label='Tara — caminhão vazio (kg)' value={form.tara} onChange={v=>fv({tara:v})} type='number' ph='Ex.: 8500'/>
+    </div>
+    <Inp label='Preço por arroba (15 kg) — R$' value={form.precoArroba} onChange={v=>fv({precoArroba:v})} type='number' ph='Ex.: 18,00'/>
+    <div style={{background:G+'10',border:'1px solid '+G+'35',borderRadius:10,padding:'12px 14px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
+      <div><div style={{color:D2,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>Peso líquido</div><div style={{color:TX,fontWeight:800,fontSize:17}}>{pLiquido>0?fmtKg(pLiquido):'—'}</div></div>
+      <div><div style={{color:D2,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>Arrobas</div><div style={{color:TX,fontWeight:800,fontSize:17}}>{pArrobas>0?fmtArr(pArrobas)+' @':'—'}</div></div>
+      <div><div style={{color:D2,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:0.6}}>Valor da venda</div><div style={{color:G,fontWeight:800,fontSize:17}}>{pTotal>0?fmtR(pTotal):'—'}</div></div>
+    </div>
+    <Inp label='Observações' value={form.obs} onChange={v=>fv({obs:v})} ph='Opcional'/>
+    <div style={{color:D2,fontSize:12,lineHeight:1.5}}>Ao salvar, a venda também entra no <b>Financeiro</b> como receita (categoria Erva-Mate).</div>
+  </div>
+  return <div>
+    <SH title='Erva-Mate' icon='balanca' action={canEdit&&<Btn onClick={()=>{setForm(makeBlank());setModal('new')}}>+ Nova Carga</Btn>}/>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:16}}>
+      <StatCard icon='balanca' label='Peso líquido total' value={fmtKg(totalLiquido)} color={G} sub={fmtArr(totalArrobas)+' arrobas (15 kg)'}/>
+      <StatCard icon='financeiro' label='Total vendido' value={fmtR(totalValor)} color={Y} sub='Soma das cargas no filtro'/>
+      <StatCard icon='vendas' label='Preço médio por arroba' value={totalArrobas>0?fmtR(precoMedio):'—'} color={BL}/>
+      <StatCard icon='lista' label='Cargas' value={lista.length} color={PU} sub={rows.length+' carga(s) no total'}/>
+    </div>
+    <div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16}}>
+      <div style={{flex:1,minWidth:240,background:CARD,border:'1px solid '+B,borderRadius:10,padding:'10px 14px',display:'flex',alignItems:'center',gap:9}}><Badge label='Funcionários' color={G} dot/><span style={{color:D1,fontSize:13}}>{fmtKg(splitFunc.kg)} · <b style={{color:TX}}>{fmtR(splitFunc.valor)}</b> · {splitFunc.cargas} carga(s)</span></div>
+      <div style={{flex:1,minWidth:240,background:CARD,border:'1px solid '+B,borderRadius:10,padding:'10px 14px',display:'flex',alignItems:'center',gap:9}}><Badge label='Terceirizados' color={PU} dot/><span style={{color:D1,fontSize:13}}>{fmtKg(splitTerc.kg)} · <b style={{color:TX}}>{fmtR(splitTerc.valor)}</b> · {splitTerc.cargas} carga(s)</span></div>
+    </div>
+    <div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16,alignItems:'center'}}>
+      <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder='Buscar quem retirou...' style={{flex:1,minWidth:180,background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',color:TX,fontSize:13,outline:'none'}}/>
+      <select value={fSede} onChange={e=>setFSede(e.target.value)} style={{background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 13px',color:TX,fontSize:13}}><option value=''>Todas as sedes</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nome}</option>)}</select>
+      <select value={fTipo} onChange={e=>setFTipo(e.target.value)} style={{background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 13px',color:TX,fontSize:13}}><option value=''>Funcionários e terceirizados</option><option value='funcionario'>Só funcionários</option><option value='terceirizado'>Só terceirizados</option></select>
+      <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',fontSize:13,color:D1}}>{lista.length} carga(s) · {fmtR(totalValor)}</div>
+    </div>
+    <div style={{background:CARD,borderRadius:12,border:'1px solid '+B,overflow:'hidden'}}>
+      {loading?<Loading/>:<div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',minWidth:980}}>
+          <thead><tr><Th>Data</Th><Th>Sede</Th><Th>Quem retirou</Th><Th>Peso bruto</Th><Th>Tara</Th><Th>Peso líquido</Th><Th>Arrobas</Th><Th>Preço/@</Th><Th>Valor total</Th>{canEdit&&<Th>Ações</Th>}</tr></thead>
+          <tbody>{lista.map(r=><TR key={r.id}>
+            <Td s={{color:D1,whiteSpace:'nowrap'}}>{fmtDate(r.data)}</Td>
+            <Td><Badge label={sedeNome(r.sedeId)} color={Y}/></Td>
+            <Td s={{fontWeight:600}}><div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><span>{r.quemRetirou||'-'}</span><Badge label={tipoDe(r)==='terceirizado'?'Terceirizado':'Funcionário'} color={tipoDe(r)==='terceirizado'?PU:G}/></div>{r.obs&&<div style={{color:D2,fontSize:11,fontWeight:400,marginTop:2}}>{r.obs}</div>}</Td>
+            <Td s={{color:D1,whiteSpace:'nowrap'}}>{fmtKg(r.pesoBruto)}</Td>
+            <Td s={{color:D1,whiteSpace:'nowrap'}}>{fmtKg(r.tara)}</Td>
+            <Td s={{fontWeight:800,color:G,whiteSpace:'nowrap'}}>{fmtKg(r.pesoLiquido)}</Td>
+            <Td s={{color:D1,whiteSpace:'nowrap'}}>{fmtArr(Number(r.pesoLiquido||0)/15)} @</Td>
+            <Td s={{color:D1,whiteSpace:'nowrap'}}>{fmtR(r.precoArroba)}</Td>
+            <Td s={{fontWeight:800,color:Y,whiteSpace:'nowrap'}}>{fmtR(r.valorTotal)}</Td>
+            {canEdit&&<Td><ActBtns onEdit={()=>abrirEdit(r)} onDel={()=>{setSel(r);setModal('delete');}}/></Td>}
+          </TR>)}</tbody>
+        </table>
+        {lista.length===0&&<Empty msg={rows.length===0?'Nenhuma carga de erva-mate registrada. Lance a primeira carga com os pesos do caminhão (bruto e tara) e o preço por arroba.':'Nenhuma carga encontrada com esses filtros.'}/>}
+      </div>}
+    </div>
+    {modal==='new'&&<Modal title='Nova Carga de Erva-Mate' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarNovo} label='Salvar Carga'/></Modal>}
+    {modal==='edit'&&sel&&<Modal title='Editar Carga de Erva-Mate' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarEdit} label='Salvar Alterações'/></Modal>}
+    {modal==='delete'&&sel&&<Modal title='Excluir Carga' onClose={()=>setModal(null)}><DelConfirm msg={'Excluir a carga de '+fmtDate(sel.data)+' ('+(sel.quemRetirou||'')+', '+fmtR(sel.valorTotal)+')? A receita correspondente também será removida do Financeiro.'} onCancel={()=>setModal(null)} onConfirm={confirmarDel}/></Modal>}
+  </div>
+}
+
 // ── ESTOQUE ───────────────────────────────────────────────
 function Estoque({sedes,user}){
   const {rows,loading,add,update,remove,setRows}=useTable('estoque')
@@ -916,8 +1067,8 @@ function ClientesFornecedores({user}){
 
 // ── FINANCEIRO ────────────────────────────────────────────
 const CAT_DESP=['Sanidade','Medicamentos','Sal','Alimentação/Ração','Mão de Obra','Combustível','Manutenção','Feitio de Cerca','Roçada','Extração de Erva Mate','Plantio de Erva Mate','Viveiro','Reprodução','Impostos/Taxas','Transporte','Deslocamento/Entrega','Energia Elétrica','Outros']
-const CAT_REC=['Venda de Animais','Arrendamento','Serviços','Outros']
-const catCorFin={Sanidade:PU,Medicamentos:'#c084fc',Sal:'#facc15','Alimentação/Ração':'#34d399','Mão de Obra':BL,Combustível:'#fb923c',Manutenção:Y,'Feitio de Cerca':'#eab308',Roçada:'#84cc16','Extração de Erva Mate':'#10b981','Plantio de Erva Mate':'#22c55e',Viveiro:'#38bdf8',Reprodução:'#f472b6','Impostos/Taxas':R,Transporte:'#a3e635','Deslocamento/Entrega':BL,'Energia Elétrica':'#facc15','Venda de Animais':G,Arrendamento:G,Serviços:G,Outros:D1}
+const CAT_REC=['Venda de Animais','Erva-Mate','Arrendamento','Serviços','Outros']
+const catCorFin={Sanidade:PU,Medicamentos:'#c084fc',Sal:'#facc15','Alimentação/Ração':'#34d399','Mão de Obra':BL,Combustível:'#fb923c',Manutenção:Y,'Feitio de Cerca':'#eab308',Roçada:'#84cc16','Extração de Erva Mate':'#10b981','Plantio de Erva Mate':'#22c55e',Viveiro:'#38bdf8',Reprodução:'#f472b6','Impostos/Taxas':R,Transporte:'#a3e635','Deslocamento/Entrega':BL,'Energia Elétrica':'#facc15','Venda de Animais':G,'Erva-Mate':'#10b981',Arrendamento:G,Serviços:G,Outros:D1}
 function Financeiro({clientes,user}){
   const {rows,loading,add,update,remove,setRows}=useTable('financeiro')
   const [modal,setModal]=useState(null),[sel,setSel]=useState(null),[tab,setTab]=useState('todos'),[fCat,setFCat]=useState('')
@@ -2575,6 +2726,7 @@ const NAV=[
   {id:'financeiro',icon:'financeiro',label:'Financeiro',g:'Gestão'},
   {id:'clientes',icon:'clientes',label:'Clientes/Fornecedores',g:'Gestão'},
   {id:'vendas',icon:'vendas',label:'Vendas',g:'Gestão'},
+  {id:'erva',icon:'balanca',label:'Erva-Mate',g:'Gestão'},
   {id:'estoque',icon:'estoque',label:'Estoque',g:'Gestão'},
   {id:'agenda',icon:'agenda',label:'Agenda',g:'Gestão'},
   {id:'sedes',icon:'sedes',label:'Sedes',g:'Config'},
@@ -2784,6 +2936,7 @@ export default function App(){
         {mod==='financeiro'&&<Financeiro clientes={clientes} user={user}/>}
         {mod==='clientes'&&<ClientesFornecedores user={user}/>}
         {mod==='vendas'&&<Vendas animais={animais} sedes={sedes} user={user}/>}
+        {mod==='erva'&&<ErvaMate sedes={sedes} user={user}/>}
         {mod==='estoque'&&<Estoque sedes={sedes} user={user}/>}
         {mod==='agenda'&&<Agenda sedes={sedes}/>}
         {mod==='sedes'&&<Sedes user={user}/>}
