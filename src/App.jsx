@@ -221,6 +221,21 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes}){
   const crit=estoque.filter(e=>e.quantidade<=e.minimo).length
   const custoM=manejos.reduce((s,m)=>s+manejoCustoTotal(m),0)
   const pend=agenda.filter(a=>a.status==='pendente')
+  // Erva-Mate: producao total, valor vendido e graficos por sede
+  const {rows:ervaCargas}=useTable('erva_mate')
+  const erva=ervaCargas||[]
+  const ervaKg=erva.reduce((s,r)=>s+Number(r.pesoLiquido||0),0)
+  const ervaValor=erva.reduce((s,r)=>s+Number(r.valorTotal||0),0)
+  const ervaArrobas=ervaKg/15
+  const ervaPrecoMedio=ervaArrobas>0?ervaValor/ervaArrobas:0
+  const fmtKg=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg'
+  const fmtArr=n=>Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})
+  const ervaPorSede=sedes.map(s=>{const cargas=erva.filter(r=>r.sedeId===s.id);return {name:s.nome,kg:cargas.reduce((acc,r)=>acc+Number(r.pesoLiquido||0),0),valor:cargas.reduce((acc,r)=>acc+Number(r.valorTotal||0),0),cargas:cargas.length}}).filter(s=>s.kg>0||s.valor>0)
+  const ervaSemSede=erva.filter(r=>!sedes.some(s=>s.id===r.sedeId))
+  if(ervaSemSede.length>0)ervaPorSede.push({name:'Sem sede',kg:ervaSemSede.reduce((acc,r)=>acc+Number(r.pesoLiquido||0),0),valor:ervaSemSede.reduce((acc,r)=>acc+Number(r.valorTotal||0),0),cargas:ervaSemSede.length})
+  const ttErva={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
+  const cardErva={background:CARD,border:'1px solid '+B,borderRadius:16,padding:22}
+  const tituloErva={color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}
   return <div>
     <div style={{marginBottom:22}}><div style={{color:TX,fontWeight:800,fontSize:22}}>Visao Geral</div><div style={{color:D2,fontSize:13,marginTop:3}}>Cabanha Pagliosa</div></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:22}}>
@@ -253,6 +268,20 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes}){
         <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Distribuição por Sede</div>
         {sedes.map(s=>{const identificados=animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length;const emLotes=(lotes||[]).filter(l=>l.sedeId===s.id).reduce((acc,l)=>acc+Number(l.quantidade||0),0);const n=identificados+emLotes;const total=ativos+totalLotes;const pct=total>0?(n/total)*100:0;const nota=emLotes>0?(identificados===0?'sem brinco (lotes)':identificados+' identificados + '+emLotes+' em lotes'):null;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}{nota&&<span style={{display:'block',color:D2,fontSize:11,marginTop:2}}>{nota}</span>}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
       </div>
+    </div>
+    <div style={{marginTop:28}}>
+      <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='balanca' s={18}/>Erva-Mate</div>
+      <div style={{color:D2,fontSize:13,marginBottom:18}}>Produção total, valor vendido e desempenho por sede</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:16}}>
+        <StatCard icon='balanca' label='Produção total' value={fmtKg(ervaKg)} color={G} sub={fmtArr(ervaArrobas)+' arrobas (15 kg)'}/>
+        <StatCard icon='financeiro' label='Valor total vendido' value={fmtR(ervaValor)} color={Y} sub='Soma de todas as cargas'/>
+        <StatCard icon='vendas' label='Preço médio por arroba' value={ervaArrobas>0?fmtR(ervaPrecoMedio):'—'} color={BL} sub='Valor total ÷ arrobas'/>
+        <StatCard icon='lista' label='Nº de cargas' value={erva.length} color={PU} sub={ervaPorSede.length+' sede(s) com produção'}/>
+      </div>
+      {erva.length===0?<div style={{...cardErva,color:D2,textAlign:'center',padding:'28px 20px',fontSize:13}}>Nenhuma carga de erva-mate lançada ainda — lance no módulo Erva-Mate.</div>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:18}}>
+        <div style={cardErva}><div style={tituloErva}><Ico n='balanca' s={16}/>Produção de erva-mate por sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={ervaPorSede}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={52} tickFormatter={v=>Number(v).toLocaleString('pt-BR')}/><Tooltip {...ttErva} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={v=>[fmtKg(v),'Peso líquido']}/><Bar dataKey='kg' name='Peso líquido (kg)' fill={G} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
+        <div style={cardErva}><div style={tituloErva}><Ico n='financeiro' s={16}/>Valor de erva-mate por sede</div><ResponsiveContainer width='100%' height={220}><BarChart data={ervaPorSede}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' vertical={false}/><XAxis dataKey='name' axisLine={false} tickLine={false} tick={{fill:D2,fontSize:10.5}} interval={0}/><YAxis axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}} width={64} tickFormatter={v=>v>=1000?'R$ '+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':'R$ '+Number(v).toLocaleString('pt-BR')}/><Tooltip {...ttErva} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={v=>[fmtR(v),'Valor vendido']}/><Bar dataKey='valor' name='Valor vendido' fill={Y} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div>
+      </div>}
     </div>
   </div>
 }
