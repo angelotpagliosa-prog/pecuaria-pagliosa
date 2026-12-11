@@ -222,43 +222,74 @@ function quantidadeReproLabel(r){
   if(r.tipo==='TE')return r.quantidade+' embrião(ões)'
   return r.quantidade+' cabeça(s)'
 }
-function dadosFiv(reproducao,animais){
+// Raça do embrião: pela raça da(s) doadora(s) citadas na
+// observação; se não achar, pelo touro conhecido da FIV.
+function racaEmbriaoFiv(r,animais){
+  const tokens=parseDoadorasObs(r.obs).split('+').map(x=>x.trim().replace(/\?$/,'')).filter(Boolean)
+  for(const t of tokens){
+    const a=(animais||[]).find(x=>String(x.brinco)===t&&x.raca)
+    if(a)return a.raca
+  }
+  const porTouro={'Black Jack':'Brangus','Poseidon':'Charolês','Patriot':'Charolês'}
+  return porTouro[r.touro]||''
+}
+function dadosFiv(reproducao,animais,raca){
   const rows=reproducao||[]
+  const aspRows=rows.filter(r=>r.tipo==='Aspiração'&&r.animalId&&(!raca||((animais||[]).find(x=>x.id===r.animalId)||{}).raca===raca))
   const aspMap={}
-  rows.filter(r=>r.tipo==='Aspiração'&&r.animalId).forEach(r=>{
+  aspRows.forEach(r=>{
     const a=(animais||[]).find(x=>x.id===r.animalId)
     const nome=a?a.brinco:'Sem brinco'
     aspMap[nome]=(aspMap[nome]||0)+(Number(r.quantidade)||0)
   })
   const teMap={}
-  rows.filter(r=>r.tipo==='TE'&&!r.animalId).forEach(r=>{
+  rows.filter(r=>r.tipo==='TE'&&!r.animalId&&(!raca||racaEmbriaoFiv(r,animais)===raca)).forEach(r=>{
     const nome=parseDoadorasObs(r.obs)||'Sem doadora informada'
     teMap[nome]=(teMap[nome]||0)+(Number(r.quantidade)||0)
   })
   // Aspiração sem contagem confirmada (quantidade nula) conta a
   // doadora, mas não entra no gráfico de oócitos como zero.
   const oocitosData=Object.keys(aspMap).map(k=>({name:k,valor:aspMap[k]})).filter(d=>d.valor>0).sort((a,b)=>b.valor-a.valor)
-  const doadorasAspiradas=new Set(rows.filter(r=>r.tipo==='Aspiração'&&r.animalId).map(r=>r.animalId)).size
   const embrioesData=Object.keys(teMap).map(k=>({name:k,valor:teMap[k]})).sort((a,b)=>b.valor-a.valor)
   return {
     oocitosData,
     embrioesData,
-    doadoras:doadorasAspiradas,
+    doadoras:new Set(aspRows.map(r=>r.animalId)).size,
     oocitos:oocitosData.reduce((s,d)=>s+d.valor,0),
     embrioes:embrioesData.reduce((s,d)=>s+d.valor,0),
-    receptoras:rows.filter(r=>r.tipo==='TE'&&r.animalId).length,
+    receptoras:rows.filter(r=>r.tipo==='TE'&&r.animalId&&(!raca||racaEmbriaoFiv(r,animais)===raca)).length,
   }
 }
 function FivGraficos({reproducao,animais}){
-  const dados=dadosFiv(reproducao,animais)
   const tt={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
   const card={background:CARD2,border:'1px solid '+B,borderRadius:14,padding:18}
   const titulo={color:TX,fontWeight:700,fontSize:13.5,marginBottom:14,display:'flex',alignItems:'center',gap:8}
   const semDados=<div style={{color:D2,textAlign:'center',padding:'38px 0',fontSize:13}}>Sem dados ainda</div>
-  const grafico=(data,cor,rotulo)=>data.length===0?semDados:<ResponsiveContainer width='100%' height={Math.max(220,data.length*34)}><BarChart data={data} layout='vertical' margin={{top:0,right:18,bottom:0,left:0}}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' horizontal={false}/><XAxis type='number' allowDecimals={false} axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}}/><YAxis type='category' dataKey='name' axisLine={false} tickLine={false} tick={{fill:D1,fontSize:11}} width={118}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={v=>[v,rotulo]}/><Bar dataKey='valor' name={rotulo} fill={cor} radius={[0,6,6,0]}/></BarChart></ResponsiveContainer>
-  return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:16}}>
-    <div style={card}><div style={titulo}><Ico n='dna' s={15}/>Oócitos por doadora</div>{grafico(dados.oocitosData,PU,'Oócitos aspirados')}</div>
-    <div style={card}><div style={titulo}><Ico n='reproducao' s={15}/>Embriões transferidos por doadora/lote</div>{grafico(dados.embrioesData,Y,'Embriões transferidos')}<div style={{color:D2,fontSize:11.5,lineHeight:1.5,marginTop:10}}>Quando duas doadoras estão no mesmo lote, elas aparecem juntas: os embriões não são divididos sem rastreabilidade individual.</div></div>
+  const grafico=(data,cor,rotulo,vazio)=>data.length===0?<div style={{color:D2,textAlign:'center',padding:'38px 12px',fontSize:13,lineHeight:1.6}}>{vazio||'Sem dados ainda'}</div>:<ResponsiveContainer width='100%' height={Math.max(220,data.length*34)}><BarChart data={data} layout='vertical' margin={{top:0,right:18,bottom:0,left:0}}><CartesianGrid stroke='#1E4D3A' strokeOpacity={0.55} strokeDasharray='3 6' horizontal={false}/><XAxis type='number' allowDecimals={false} axisLine={false} tickLine={false} tick={{fill:D2,fontSize:11}}/><YAxis type='category' dataKey='name' axisLine={false} tickLine={false} tick={{fill:D1,fontSize:11}} width={118}/><Tooltip {...tt} cursor={{fill:'rgba(201,162,39,0.06)'}} formatter={v=>[v,rotulo]}/><Bar dataKey='valor' name={rotulo} fill={cor} radius={[0,6,6,0]}/></BarChart></ResponsiveContainer>
+  // Um painel por raça: Charolês e Brangus primeiro; outra raça
+  // com FIV registrada entra depois, em ordem alfabética.
+  const racasSet=new Set()
+  ;(reproducao||[]).forEach(r=>{
+    if(r.tipo==='Aspiração'&&r.animalId){const a=(animais||[]).find(x=>x.id===r.animalId);if(a&&a.raca)racasSet.add(a.raca)}
+    if(r.tipo==='TE'){const raca=racaEmbriaoFiv(r,animais);if(raca)racasSet.add(raca)}
+  })
+  const ordem=['Charolês','Brangus']
+  const racas=[...ordem.filter(r=>racasSet.has(r)),...[...racasSet].filter(r=>!ordem.includes(r)).sort()]
+  if(racas.length===0)return semDados
+  return <div style={{display:'grid',gap:22}}>
+    {racas.map(raca=>{
+      const dados=dadosFiv(reproducao,animais,raca)
+      return <div key={raca}>
+        <div style={{display:'flex',flexWrap:'wrap',alignItems:'baseline',gap:'6px 14px',marginBottom:12}}>
+          <div style={{color:TX,fontWeight:800,fontSize:15.5,display:'flex',alignItems:'center',gap:8}}><Ico n='dna' s={16}/>{raca}</div>
+          <div style={{color:D2,fontSize:12.5}}>{dados.doadoras} doadora(s) aspirada(s) · {dados.oocitos>0?dados.oocitos+' oócito(s) anotado(s)':'oócitos sem contagem confirmada'} · {dados.embrioes} embrião(ões) transferido(s) · {dados.receptoras} receptora(s) com TE</div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:16}}>
+          <div style={card}><div style={titulo}><Ico n='dna' s={15}/>Oócitos por doadora — {raca}</div>{grafico(dados.oocitosData,PU,'Oócitos aspirados',dados.doadoras>0?'Coleta registrada sem contagem confirmada de oócitos — a qualidade de cada coleta está no histórico da doadora.':null)}</div>
+          <div style={card}><div style={titulo}><Ico n='reproducao' s={15}/>Embriões transferidos por doadora/lote — {raca}</div>{grafico(dados.embrioesData,Y,'Embriões transferidos')}<div style={{color:D2,fontSize:11.5,lineHeight:1.5,marginTop:10}}>Quando duas doadoras estão no mesmo lote, elas aparecem juntas: os embriões não são divididos sem rastreabilidade individual.</div></div>
+        </div>
+      </div>
+    })}
   </div>
 }
 
@@ -328,7 +359,7 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
     </div>
     {(fiv.oocitos>0||fiv.embrioes>0)&&<div style={{marginTop:28}}>
       <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='dna' s={18}/>FIV — Aspiração e Embriões</div>
-      <div style={{color:D2,fontSize:13,marginBottom:18}}>Oócitos por doadora e embriões transferidos por doadora/lote</div>
+      <div style={{color:D2,fontSize:13,marginBottom:18}}>Oócitos e embriões separados por raça — um painel para Charolês e outro para Brangus</div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:16}}>
         <StatCard icon='rebanho' label='Doadoras aspiradas' value={fiv.doadoras} color={PU} sub='Com aspiração registrada'/>
         <StatCard icon='dna' label='Oócitos anotados' value={fiv.oocitos} color={BL} sub='Soma das aspirações'/>
