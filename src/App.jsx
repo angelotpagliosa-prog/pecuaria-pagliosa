@@ -330,7 +330,7 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
   return <div>
     <div style={{marginBottom:22}}><div style={{color:TX,fontWeight:800,fontSize:22}}>Visao Geral</div><div style={{color:D2,fontSize:13,marginTop:3}}>Cabanha Pagliosa</div></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:22}}>
-      <StatCard icon='rebanho' label='Animais Ativos' value={ativos} color={Y}/>
+      <StatCard icon='rebanho' label='Animais com brinco' value={ativos} color={Y} sub='Identificados, um por um'/>
       <StatCard icon='lotes' label='Efetivo em lotes' value={totalLotes} color={BL} sub='Animais sem brinco, por quantidade'/>
       <StatCard icon='rebanho' label='Total geral' value={ativos+totalLotes} color={G} sub='Identificados + lotes'/>
       <StatCard icon='financeiro' label='Receita' value={fmtR(rec)} color={G}/>
