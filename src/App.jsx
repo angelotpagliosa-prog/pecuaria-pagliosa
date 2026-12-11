@@ -222,16 +222,19 @@ function quantidadeReproLabel(r){
   if(r.tipo==='TE')return r.quantidade+' embrião(ões)'
   return r.quantidade+' cabeça(s)'
 }
-// Raça do embrião: pela raça da(s) doadora(s) citadas na
-// observação; se não achar, pelo touro conhecido da FIV.
+// Raça do embrião: primeiro pelo touro da FIV, como na ficha
+// Clinilact (BN = Black Jack/Brangus; CH = Poseidon e Patriot/
+// Charolês). Brinco de doadora se repete entre raças e sedes
+// (ex.: 85, 105), então ele é só o reserva, nunca a prioridade.
 function racaEmbriaoFiv(r,animais){
+  const porTouro={'Black Jack':'Brangus','Poseidon':'Charolês','Patriot':'Charolês'}
+  if(porTouro[r.touro])return porTouro[r.touro]
   const tokens=parseDoadorasObs(r.obs).split('+').map(x=>x.trim().replace(/\?$/,'')).filter(Boolean)
   for(const t of tokens){
     const a=(animais||[]).find(x=>String(x.brinco)===t&&x.raca)
     if(a)return a.raca
   }
-  const porTouro={'Black Jack':'Brangus','Poseidon':'Charolês','Patriot':'Charolês'}
-  return porTouro[r.touro]||''
+  return ''
 }
 function dadosFiv(reproducao,animais,raca){
   const rows=reproducao||[]
