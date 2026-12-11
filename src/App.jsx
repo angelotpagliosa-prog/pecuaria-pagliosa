@@ -235,12 +235,15 @@ function dadosFiv(reproducao,animais){
     const nome=parseDoadorasObs(r.obs)||'Sem doadora informada'
     teMap[nome]=(teMap[nome]||0)+(Number(r.quantidade)||0)
   })
-  const oocitosData=Object.keys(aspMap).map(k=>({name:k,valor:aspMap[k]})).sort((a,b)=>b.valor-a.valor)
+  // Aspiração sem contagem confirmada (quantidade nula) conta a
+  // doadora, mas não entra no gráfico de oócitos como zero.
+  const oocitosData=Object.keys(aspMap).map(k=>({name:k,valor:aspMap[k]})).filter(d=>d.valor>0).sort((a,b)=>b.valor-a.valor)
+  const doadorasAspiradas=new Set(rows.filter(r=>r.tipo==='Aspiração'&&r.animalId).map(r=>r.animalId)).size
   const embrioesData=Object.keys(teMap).map(k=>({name:k,valor:teMap[k]})).sort((a,b)=>b.valor-a.valor)
   return {
     oocitosData,
     embrioesData,
-    doadoras:oocitosData.length,
+    doadoras:doadorasAspiradas,
     oocitos:oocitosData.reduce((s,d)=>s+d.valor,0),
     embrioes:embrioesData.reduce((s,d)=>s+d.valor,0),
     receptoras:rows.filter(r=>r.tipo==='TE'&&r.animalId).length,
