@@ -324,6 +324,11 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
   const ervaSemSede=erva.filter(r=>!sedes.some(s=>s.id===r.sedeId))
   if(ervaSemSede.length>0)ervaPorSede.push({name:'Sem sede',kg:ervaSemSede.reduce((acc,r)=>acc+Number(r.pesoLiquido||0),0),valor:ervaSemSede.reduce((acc,r)=>acc+Number(r.valorTotal||0),0),cargas:ervaSemSede.length})
   const fiv=dadosFiv(reproducao,animais)
+  // Medicações por sede: todos os manejos com medicamento, do mais recente
+  const manejosComMed=(manejos||[]).filter(m=>Array.isArray(m.medicamentos)&&m.medicamentos.length>0).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))
+  const medPorSede=sedes.map(s=>({sede:s,itens:manejosComMed.filter(m=>m.sedeId===s.id)})).filter(g=>g.itens.length>0)
+  const medSemSede=manejosComMed.filter(m=>!sedes.some(s=>s.id===m.sedeId))
+  if(medSemSede.length>0)medPorSede.push({sede:{id:'sem-sede',nome:'Sem sede'},itens:medSemSede})
   const ttErva={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
   const cardErva={background:CARD,border:'1px solid '+B,borderRadius:16,padding:22}
   const tituloErva={color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}
@@ -359,6 +364,25 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
         <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Distribuição por Sede</div>
         {sedes.map(s=>{const identificados=animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length;const emLotes=(lotes||[]).filter(l=>l.sedeId===s.id).reduce((acc,l)=>acc+Number(l.quantidade||0),0);const n=identificados+emLotes;const total=ativos+totalLotes;const pct=total>0?(n/total)*100:0;const nota=emLotes>0?(identificados===0?'sem brinco (lotes)':identificados+' identificados + '+emLotes+' em lotes'):null;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}{nota&&<span style={{display:'block',color:D2,fontSize:11,marginTop:2}}>{nota}</span>}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
       </div>
+    </div>
+    <div style={{marginTop:28}}>
+      <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='pill' s={18}/>Medicações por sede</div>
+      <div style={{color:D2,fontSize:13,marginBottom:18}}>Datas de todos os medicamentos aplicados em cada sede, do manejo mais recente para o mais antigo</div>
+      {medPorSede.length===0?<div style={{background:CARD,border:'1px solid '+B,borderRadius:16,color:D2,textAlign:'center',padding:'28px 20px',fontSize:13}}>Nenhuma medicação registrada nos manejos ainda.</div>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:16}}>
+        {medPorSede.map(g=><div key={g.sede.id} style={{background:CARD,border:'1px solid '+B,borderRadius:16,padding:20}}>
+          <div style={{color:TX,fontWeight:800,fontSize:15,marginBottom:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>{g.sede.nome}<span style={{color:D2,fontSize:11.5,fontWeight:600}}>{g.itens.length} manejo(s)</span></div>
+          <div style={{maxHeight:320,overflowY:'auto',paddingRight:4}}>
+            {g.itens.map(m=><div key={m.id} style={{display:'flex',gap:10,marginBottom:13}}>
+              <div style={{width:3,background:Y,borderRadius:2,flexShrink:0}}/>
+              <div style={{minWidth:0}}>
+                <div style={{color:Y,fontSize:12.5,fontWeight:800}}>{fmtDate(m.data)}{m.cabecas?' · '+m.cabecas+' cabeças':''}</div>
+                <div style={{color:TX,fontSize:13,fontWeight:600,marginTop:2}}>{m.medicamentos.map(x=>x.nome).filter(Boolean).join(' · ')}</div>
+                <div style={{color:D2,fontSize:11.5,marginTop:2}}>{m.nome}</div>
+              </div>
+            </div>)}
+          </div>
+        </div>)}
+      </div>}
     </div>
     {(fiv.oocitos>0||fiv.embrioes>0)&&<div style={{marginTop:28}}>
       <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='dna' s={18}/>FIV — Aspiração e Embriões</div>
