@@ -329,6 +329,9 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
   const medPorSede=sedes.map(s=>({sede:s,itens:manejosComMed.filter(m=>m.sedeId===s.id)})).filter(g=>g.itens.length>0)
   const medSemSede=manejosComMed.filter(m=>!sedes.some(s=>s.id===m.sedeId))
   if(medSemSede.length>0)medPorSede.push({sede:{id:'sem-sede',nome:'Sem sede'},itens:medSemSede})
+  // Diário de ocorrências: linha do tempo de todos os manejos (animal, sede, problema, medicação)
+  const sedeNome=id=>(sedes.find(s=>s.id===id)||{}).nome||'Sem sede'
+  const diario=(manejos||[]).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))
   const ttErva={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
   const cardErva={background:CARD,border:'1px solid '+B,borderRadius:16,padding:22}
   const tituloErva={color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}
@@ -364,6 +367,28 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
         <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Distribuição por Sede</div>
         {sedes.map(s=>{const identificados=animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length;const emLotes=(lotes||[]).filter(l=>l.sedeId===s.id).reduce((acc,l)=>acc+Number(l.quantidade||0),0);const n=identificados+emLotes;const total=ativos+totalLotes;const pct=total>0?(n/total)*100:0;const nota=emLotes>0?(identificados===0?'sem brinco (lotes)':identificados+' identificados + '+emLotes+' em lotes'):null;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}{nota&&<span style={{display:'block',color:D2,fontSize:11,marginTop:2}}>{nota}</span>}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
       </div>
+    </div>
+    <div style={{marginTop:28}}>
+      <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='agenda' s={18}/>Diário de ocorrências</div>
+      <div style={{color:D2,fontSize:13,marginBottom:18}}>Animal, sede, problema e medicação de cada dia — do registro mais recente para o mais antigo</div>
+      {diario.length===0?<div style={{background:CARD,border:'1px solid '+B,borderRadius:16,color:D2,textAlign:'center',padding:'28px 20px',fontSize:13}}>Nenhuma ocorrência registrada ainda.</div>:<div style={{background:CARD,border:'1px solid '+B,borderRadius:16,padding:20}}>
+        <div style={{maxHeight:440,overflowY:'auto',paddingRight:4}}>
+          {diario.map(m=>{const meds=Array.isArray(m.medicamentos)?m.medicamentos.map(x=>x.nome).filter(Boolean):[];const ehHoje=m.data===hoje;return <div key={m.id} style={{display:'flex',gap:12,marginBottom:16}}>
+            <div style={{width:3,background:ehHoje?G:Y,borderRadius:2,flexShrink:0}}/>
+            <div style={{minWidth:0,flex:1}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                <span style={{color:ehHoje?G:Y,fontSize:12.5,fontWeight:800}}>{fmtDate(m.data)}{ehHoje?' · HOJE':''}</span>
+                <Badge label={sedeNome(m.sedeId)} color={BL}/>
+                {m.cabecas?<span style={{color:D2,fontSize:11.5,fontWeight:600}}>{m.cabecas} cabeça(s)</span>:null}
+                {m.status==='pendente'&&<Badge label='Pendente' color={Y}/>}
+              </div>
+              <div style={{color:TX,fontSize:13.5,fontWeight:700,marginTop:3}}>{m.nome}</div>
+              {meds.length>0&&<div style={{color:TX,fontSize:12.5,marginTop:2}}><span style={{color:D2}}>Medicação: </span>{meds.join(' · ')}</div>}
+              {m.obs&&<div style={{color:D2,fontSize:12,marginTop:2,lineHeight:1.45}}>{m.obs}</div>}
+            </div>
+          </div>})}
+        </div>
+      </div>}
     </div>
     <div style={{marginTop:28}}>
       <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='pill' s={18}/>Medicações por sede</div>
