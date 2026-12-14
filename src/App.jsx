@@ -314,6 +314,8 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
   // Erva-Mate: producao total, valor vendido e graficos por sede
   const {rows:ervaCargas}=useTable('erva_mate')
   const erva=ervaCargas||[]
+  // Insumos levados às sedes: sementes, diesel, óleo, graxa, equipamentos...
+  const {rows:insumosRows}=useTable('insumos_sede')
   const ervaKg=erva.reduce((s,r)=>s+Number(r.pesoLiquido||0),0)
   const ervaValor=erva.reduce((s,r)=>s+Number(r.valorTotal||0),0)
   const ervaArrobas=ervaKg/15
@@ -332,6 +334,8 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
   // Diário de ocorrências: linha do tempo de todos os manejos (animal, sede, problema, medicação)
   const sedeNome=id=>(sedes.find(s=>s.id===id)||{}).nome||'Sem sede'
   const diario=(manejos||[]).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))
+  const insumos=(insumosRows||[]).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(a.item||'').localeCompare(String(b.item||'')))
+  const fmtQtdIns=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})
   const ttErva={contentStyle:{background:CARD2,border:'1px solid '+B,borderRadius:10,color:TX,fontSize:12,padding:'8px 12px',boxShadow:'0 10px 30px rgba(0,0,0,0.45)'},labelStyle:{color:D1},itemStyle:{color:TX,fontWeight:600}}
   const cardErva={background:CARD,border:'1px solid '+B,borderRadius:16,padding:22}
   const tituloErva={color:TX,fontWeight:700,fontSize:14,marginBottom:16,display:'flex',alignItems:'center',gap:8}
@@ -367,6 +371,27 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
         <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Distribuição por Sede</div>
         {sedes.map(s=>{const identificados=animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length;const emLotes=(lotes||[]).filter(l=>l.sedeId===s.id).reduce((acc,l)=>acc+Number(l.quantidade||0),0);const n=identificados+emLotes;const total=ativos+totalLotes;const pct=total>0?(n/total)*100:0;const nota=emLotes>0?(identificados===0?'sem brinco (lotes)':identificados+' identificados + '+emLotes+' em lotes'):null;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}{nota&&<span style={{display:'block',color:D2,fontSize:11,marginTop:2}}>{nota}</span>}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
       </div>
+    </div>
+    <div style={{marginTop:28}}>
+      <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='insumos' s={18}/>Insumos levados às sedes</div>
+      <div style={{color:D2,fontSize:13,marginBottom:18}}>Sementes, diesel, gasolina, óleo, graxa e equipamentos levados para cada sede, com data e finalidade — lance e consulte tudo no módulo Insumos por Sede</div>
+      {insumos.length===0?<div style={{background:CARD,border:'1px solid '+B,borderRadius:16,color:D2,textAlign:'center',padding:'28px 20px',fontSize:13}}>Nenhum insumo lançado ainda — lance no módulo Insumos por Sede.</div>:<div style={{background:CARD,border:'1px solid '+B,borderRadius:16,padding:20}}>
+        <div style={{maxHeight:380,overflowY:'auto',paddingRight:4}}>
+          {insumos.map(r=>{const ehHoje=r.data===hoje;return <div key={r.id} style={{display:'flex',gap:12,marginBottom:16}}>
+            <div style={{width:3,background:ehHoje?G:Y,borderRadius:2,flexShrink:0}}/>
+            <div style={{minWidth:0,flex:1}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                <span style={{color:ehHoje?G:Y,fontSize:12.5,fontWeight:800}}>{fmtDate(r.data)}{ehHoje?' · HOJE':''}</span>
+                <Badge label={sedeNome(r.sedeId)} color={BL}/>
+                {r.categoria&&<Badge label={r.categoria} color={PU}/>}
+              </div>
+              <div style={{color:TX,fontSize:13.5,fontWeight:700,marginTop:3}}>{r.item} — {fmtQtdIns(r.quantidade)} {r.unidade||''}{r.detalhe?' ('+r.detalhe+')':''}</div>
+              {(r.finalidade||r.responsavel)&&<div style={{color:D2,fontSize:12,marginTop:2,lineHeight:1.45}}>{r.finalidade?'Finalidade: '+r.finalidade:''}{r.finalidade&&r.responsavel?' · ':''}{r.responsavel?'Levado por '+r.responsavel:''}</div>}
+              {r.obs&&<div style={{color:D2,fontSize:12,marginTop:2,lineHeight:1.45}}>{r.obs}</div>}
+            </div>
+          </div>})}
+        </div>
+      </div>}
     </div>
     <div style={{marginTop:28}}>
       <div style={{color:TX,fontWeight:800,fontSize:17,marginBottom:6,display:'flex',alignItems:'center',gap:9}}><Ico n='agenda' s={18}/>Diário de ocorrências</div>
@@ -878,6 +903,120 @@ function ErvaMate({sedes,user}){
     {modal==='new'&&<Modal title='Nova Carga de Erva-Mate' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarNovo} label='Salvar Carga'/></Modal>}
     {modal==='edit'&&sel&&<Modal title='Editar Carga de Erva-Mate' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarEdit} label='Salvar Alterações'/></Modal>}
     {modal==='delete'&&sel&&<Modal title='Excluir Carga' onClose={()=>setModal(null)}><DelConfirm msg={'Excluir a carga de '+fmtDate(sel.data)+' ('+(sel.quemRetirou||'')+', '+fmtR(sel.valorTotal)+')? A receita correspondente também será removida do Financeiro.'} onCancel={()=>setModal(null)} onConfirm={confirmarDel}/></Modal>}
+  </div>
+}
+
+// ── INSUMOS POR SEDE ──────────────────────────────────────
+// Registro do que é levado para cada sede: sementes, diesel,
+// gasolina, óleo, graxa, equipamentos e outros insumos, com
+// data, quantidade e finalidade (pedido do Angelo em 2026-12-14).
+function InsumosSede({sedes,user}){
+  const {rows,loading,add,update,remove}=useTable('insumos_sede')
+  const canEdit=user.perfil!=='funcionario'
+  const [modal,setModal]=useState(null),[sel,setSel]=useState(null)
+  const CATS=['Semente','Combustível','Lubrificante','Manutenção','Equipamento','Alimentação/Ração','Sal Mineral','Outro']
+  const UNIDADES=['kg','L','unid','saco','caixa','m','t']
+  const makeBlank=()=>({data:todayISO(),sedeId:sedes[0]?.id||'',categoria:'Semente',item:'',quantidade:'',unidade:'kg',detalhe:'',finalidade:'',responsavel:user.nome||'',obs:''})
+  const [form,setForm]=useState(makeBlank())
+  const [fSede,setFSede]=useState(''),[busca,setBusca]=useState(''),[fCat,setFCat]=useState('')
+  const fv=v=>setForm(p=>({...p,...v}))
+  const num=v=>parseFloat(String(v??'').replace(',','.'))||0
+  const fmtQtd=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2})
+  const sedeNome=id=>sedes.find(s=>s.id===id)?.nome||'-'
+  const catCor={'Semente':G,'Combustível':'#fb923c','Lubrificante':BL,'Manutenção':Y,'Equipamento':PU,'Alimentação/Ração':'#34d399','Sal Mineral':'#facc15','Outro':D1}
+  const lista=rows
+    .filter(r=>(fSede===''||r.sedeId===fSede)&&(fCat===''||r.categoria===fCat)&&(busca.trim()===''||((r.item||'')+' '+(r.finalidade||'')+' '+(r.detalhe||'')).toLowerCase().includes(busca.trim().toLowerCase())))
+    .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(a.item||'').localeCompare(String(b.item||'')))
+  const sedesComInsumos=[...new Set(rows.map(r=>r.sedeId).filter(Boolean))]
+  const ultimo=rows.slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))[0]
+  const porSede=sedes.map(s=>{const itens=rows.filter(r=>r.sedeId===s.id);const ult=itens.slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')))[0];return {sede:s,total:itens.length,ultima:ult?.data}}).filter(g=>g.total>0)
+  function buildObj(){
+    return {data:form.data||todayISO(),sedeId:form.sedeId,categoria:form.categoria||'Outro',item:form.item.trim(),quantidade:num(form.quantidade),unidade:form.unidade||'unid',detalhe:form.detalhe.trim(),finalidade:form.finalidade.trim(),responsavel:form.responsavel.trim(),obs:form.obs.trim()}
+  }
+  function validar(){
+    if(!form.sedeId){alert('Escolha a sede para onde o insumo foi levado.');return false}
+    if(!form.item.trim()){alert('Informe o item levado (ex.: semente de milheto, diesel, graxa).');return false}
+    if(!(num(form.quantidade)>0)){alert('Informe a quantidade levada.');return false}
+    return true
+  }
+  async function salvarNovo(){
+    if(!validar())return
+    try{await add({id:genId(),...buildObj()});setModal(null);setForm(makeBlank())}
+    catch(e){alert('Erro ao salvar: '+e.message)}
+  }
+  async function salvarEdit(){
+    if(!sel||!validar())return
+    try{await update(sel.id,buildObj());setModal(null)}
+    catch(e){alert('Erro ao salvar: '+e.message)}
+  }
+  async function confirmarDel(){
+    if(!sel)return
+    try{await remove(sel.id);setModal(null)}
+    catch(e){alert('Erro ao excluir: '+e.message)}
+  }
+  function abrirEdit(r){
+    setSel(r)
+    setForm({data:r.data||todayISO(),sedeId:r.sedeId||sedes[0]?.id||'',categoria:r.categoria||'Outro',item:r.item||'',quantidade:String(r.quantidade??''),unidade:r.unidade||'unid',detalhe:r.detalhe||'',finalidade:r.finalidade||'',responsavel:r.responsavel||'',obs:r.obs||''})
+    setModal('edit')
+  }
+  const formBody=<div style={{display:'flex',flexDirection:'column',gap:13}}>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <Inp label='Data' value={form.data} onChange={v=>fv({data:v})} type='date'/>
+      <Inp label='Sede de destino' value={form.sedeId} onChange={v=>fv({sedeId:v})} opts={sedes.map(s=>({v:s.id,l:s.nome}))}/>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <Inp label='Categoria' value={form.categoria} onChange={v=>fv({categoria:v})} opts={CATS.map(c=>({v:c,l:c}))}/>
+      <Inp label='Item levado' value={form.item} onChange={v=>fv({item:v})} ph='Ex.: Semente de milheto, Diesel, Graxa'/>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <Inp label='Quantidade' value={form.quantidade} onChange={v=>fv({quantidade:v})} type='number' ph='Ex.: 520'/>
+      <Inp label='Unidade' value={form.unidade} onChange={v=>fv({unidade:v})} opts={UNIDADES.map(u=>({v:u,l:u}))}/>
+    </div>
+    <Inp label='Detalhe' value={form.detalhe} onChange={v=>fv({detalhe:v})} ph='Ex.: 13 sacos de 40 kg'/>
+    <Inp label='Finalidade' value={form.finalidade} onChange={v=>fv({finalidade:v})} ph='Ex.: Pastagem, Trator TL, Roçadeira do trator'/>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <Inp label='Quem levou' value={form.responsavel} onChange={v=>fv({responsavel:v})} ph='Nome de quem levou'/>
+      <Inp label='Observações' value={form.obs} onChange={v=>fv({obs:v})} ph='Opcional'/>
+    </div>
+  </div>
+  return <div>
+    <SH title='Insumos por Sede' icon='insumos' action={canEdit&&<Btn onClick={()=>{setForm(makeBlank());setModal('new')}}>+ Novo Lançamento</Btn>}/>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:16}}>
+      <StatCard icon='insumos' label='Lançamentos' value={rows.length} color={Y} sub='Itens levados às sedes'/>
+      <StatCard icon='sedes' label='Sedes atendidas' value={sedesComInsumos.length} color={BL} sub={sedes.length+' sede(s) cadastrada(s)'}/>
+      <StatCard icon='lista' label='No filtro' value={lista.length} color={PU} sub='Lançamentos exibidos abaixo'/>
+      <StatCard icon='agenda' label='Último lançamento' value={ultimo?fmtDate(ultimo.data):'—'} color={G} sub={ultimo?sedeNome(ultimo.sedeId):'Nenhum lançamento ainda'}/>
+    </div>
+    {porSede.length>0&&<div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16}}>
+      {porSede.map(g=><div key={g.sede.id} style={{flex:1,minWidth:220,background:CARD,border:'1px solid '+B,borderRadius:10,padding:'10px 14px',display:'flex',alignItems:'center',gap:9}}><Badge label={g.sede.nome} color={BL} dot/><span style={{color:D1,fontSize:13}}>{g.total} lançamento(s){g.ultima?' · último em '+fmtDate(g.ultima):''}</span></div>)}
+    </div>}
+    <div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:16,alignItems:'center'}}>
+      <input value={busca} onChange={e=>setBusca(e.target.value)} placeholder='Buscar item ou finalidade...' style={{flex:1,minWidth:180,background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',color:TX,fontSize:13,outline:'none'}}/>
+      <select value={fSede} onChange={e=>setFSede(e.target.value)} style={{background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 13px',color:TX,fontSize:13}}><option value=''>Todas as sedes</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nome}</option>)}</select>
+      <select value={fCat} onChange={e=>setFCat(e.target.value)} style={{background:CARD,border:'1px solid '+B,borderRadius:9,padding:'9px 13px',color:TX,fontSize:13}}><option value=''>Todas as categorias</option>{CATS.map(c=><option key={c} value={c}>{c}</option>)}</select>
+      <div style={{background:CARD2,border:'1px solid '+B,borderRadius:9,padding:'9px 14px',fontSize:13,color:D1}}>{lista.length} lançamento(s)</div>
+    </div>
+    <div style={{background:CARD,borderRadius:12,border:'1px solid '+B,overflow:'hidden'}}>
+      {loading?<Loading/>:<div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',minWidth:920}}>
+          <thead><tr><Th>Data</Th><Th>Sede</Th><Th>Categoria</Th><Th>Item</Th><Th>Quantidade</Th><Th>Finalidade</Th><Th>Quem levou</Th>{canEdit&&<Th>Ações</Th>}</tr></thead>
+          <tbody>{lista.map(r=><TR key={r.id}>
+            <Td s={{color:D1,whiteSpace:'nowrap'}}>{fmtDate(r.data)}</Td>
+            <Td><Badge label={sedeNome(r.sedeId)} color={BL}/></Td>
+            <Td><Badge label={r.categoria||'Outro'} color={catCor[r.categoria]||D1}/></Td>
+            <Td s={{fontWeight:600}}>{r.item||'-'}{(r.detalhe||r.obs)&&<div style={{color:D2,fontSize:11,fontWeight:400,marginTop:2}}>{[r.detalhe,r.obs].filter(Boolean).join(' · ')}</div>}</Td>
+            <Td s={{fontWeight:800,color:G,whiteSpace:'nowrap'}}>{fmtQtd(r.quantidade)} {r.unidade||''}</Td>
+            <Td s={{color:D1}}>{r.finalidade||'-'}</Td>
+            <Td s={{color:D1}}>{r.responsavel||'-'}</Td>
+            {canEdit&&<Td><ActBtns onEdit={()=>abrirEdit(r)} onDel={()=>{setSel(r);setModal('delete');}}/></Td>}
+          </TR>)}</tbody>
+        </table>
+        {lista.length===0&&<Empty msg={rows.length===0?'Nenhum insumo lançado ainda. Lance o primeiro item levado para uma sede — semente, diesel, óleo, graxa ou equipamento.':'Nenhum lançamento encontrado com esses filtros.'}/>}
+      </div>}
+    </div>
+    {modal==='new'&&<Modal title='Novo Insumo Levado à Sede' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarNovo} label='Salvar Lançamento'/></Modal>}
+    {modal==='edit'&&sel&&<Modal title='Editar Lançamento' onClose={()=>setModal(null)} wide>{formBody}<MFooter onCancel={()=>setModal(null)} onSave={salvarEdit} label='Salvar Alterações'/></Modal>}
+    {modal==='delete'&&sel&&<Modal title='Excluir Lançamento' onClose={()=>setModal(null)}><DelConfirm msg={'Excluir o lançamento de '+(sel.item||'')+' ('+fmtQtd(sel.quantidade)+' '+(sel.unidade||'')+') para '+sedeNome(sel.sedeId)+' em '+fmtDate(sel.data)+'?'} onCancel={()=>setModal(null)} onConfirm={confirmarDel}/></Modal>}
   </div>
 }
 
@@ -2917,6 +3056,7 @@ carro:<><path d='M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 1
 check:<><circle cx='12' cy='12' r='9.2'/><path d='m8.5 12.2 2.4 2.4 4.6-5'/></>,
 dna:<><path d='M8 3c0 6 8 6 8 12'/><path d='M16 3c0 6-8 6-8 12'/><path d='M8.5 7h7'/><path d='M9.8 12h4.4'/><path d='M8.5 17h7'/></>,
 balanca:<><path d='M12 3v18'/><path d='M8 21h8'/><path d='M12 6H5m7 0h7'/><path d='M5 6 2.5 12a3.5 3.5 0 0 0 5 0L5 6z'/><path d='M19 6l-2.5 6a3.5 3.5 0 0 0 5 0L19 6z'/></>,
+insumos:<><path d='M3 7h11v9H3z'/><path d='M14 10h3.5L21 13.5V16h-7'/><circle cx='7' cy='17.5' r='1.8'/><circle cx='17' cy='17.5' r='1.8'/><path d='M8.8 17.5h6.4'/></>,
 lapis:<><path d='M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/></>,
 lixeira:<><path d='M3 6h18'/><path d='M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2'/><path d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/><path d='M10 11v6M14 11v6'/></>,
 download:<><path d='M12 3v12'/><path d='m7 10 5 5 5-5'/><path d='M5 21h14'/></>,
@@ -2940,6 +3080,7 @@ const NAV=[
   {id:'vendas',icon:'vendas',label:'Vendas',g:'Gestão'},
   {id:'erva',icon:'balanca',label:'Erva-Mate',g:'Gestão'},
   {id:'estoque',icon:'estoque',label:'Estoque',g:'Gestão'},
+  {id:'insumos',icon:'insumos',label:'Insumos por Sede',g:'Gestão'},
   {id:'agenda',icon:'agenda',label:'Agenda',g:'Gestão'},
   {id:'sedes',icon:'sedes',label:'Sedes',g:'Config'},
   {id:'excel',icon:'excel',label:'Importar/Exportar',g:'Config'},
@@ -3150,6 +3291,7 @@ export default function App(){
         {mod==='vendas'&&<Vendas animais={animais} sedes={sedes} user={user}/>}
         {mod==='erva'&&<ErvaMate sedes={sedes} user={user}/>}
         {mod==='estoque'&&<Estoque sedes={sedes} user={user}/>}
+        {mod==='insumos'&&<InsumosSede sedes={sedes} user={user}/>}
         {mod==='agenda'&&<Agenda sedes={sedes}/>}
         {mod==='sedes'&&<Sedes user={user}/>}
         {mod==='excel'&&<ExcelPanel sedes={sedes}/>}
