@@ -343,7 +343,7 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
     <div style={{marginBottom:22}}><div style={{color:TX,fontWeight:800,fontSize:22}}>Visao Geral</div><div style={{color:D2,fontSize:13,marginTop:3}}>Cabanha Pagliosa</div></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBottom:22}}>
       <StatCard icon='rebanho' label='Animais com brinco' value={ativos} color={Y} sub='Identificados, um por um'/>
-      <StatCard icon='lotes' label='Efetivo em lotes' value={totalLotes} color={BL} sub='Animais sem brinco, por quantidade'/>
+      <StatCard icon='lotes' label='Animais sem brinco' value={totalLotes} color={BL} sub='Efetivo em lotes, por quantidade'/>
       <StatCard icon='rebanho' label='Total geral' value={ativos+totalLotes} color={G} sub='Identificados + lotes'/>
       <StatCard icon='financeiro' label='Receita' value={fmtR(rec)} color={G}/>
       <StatCard icon='baixa' label='Despesas' value={fmtR(dep)} color={R}/>
@@ -369,7 +369,7 @@ function Dashboard({animais,financeiro,estoque,manejos,agenda,sedes,lotes,reprod
       </div>
       <div style={{background:CARD,border:'1px solid '+B,borderRadius:12,padding:20}}>
         <div style={{fontWeight:700,color:TX,marginBottom:16,fontSize:14,display:'flex',alignItems:'center',gap:8}}><Ico n='sedes' s={16}/>Distribuição por Sede</div>
-        {sedes.map(s=>{const identificados=animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length;const emLotes=(lotes||[]).filter(l=>l.sedeId===s.id).reduce((acc,l)=>acc+Number(l.quantidade||0),0);const n=identificados+emLotes;const total=ativos+totalLotes;const pct=total>0?(n/total)*100:0;const nota=emLotes>0?(identificados===0?'sem brinco (lotes)':identificados+' identificados + '+emLotes+' em lotes'):null;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}{nota&&<span style={{display:'block',color:D2,fontSize:11,marginTop:2}}>{nota}</span>}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
+        {sedes.map(s=>{const identificados=animais.filter(a=>a.sedeId===s.id&&statusAtivo.includes(a.status)).length;const emLotes=(lotes||[]).filter(l=>l.sedeId===s.id).reduce((acc,l)=>acc+Number(l.quantidade||0),0);const n=identificados+emLotes;const total=ativos+totalLotes;const pct=total>0?(n/total)*100:0;const nota=emLotes>0?(identificados===0?'sem brinco (lotes)':identificados+' com brinco + '+emLotes+' sem brinco'):null;return <div key={s.id} style={{marginBottom:14}}><div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{color:TX,fontSize:13}}>{s.nome}{nota&&<span style={{display:'block',color:D2,fontSize:11,marginTop:2}}>{nota}</span>}</span><span style={{color:Y,fontWeight:700,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}>{n}<Ico n='rebanho' s={13}/></span></div><div style={{background:B,borderRadius:4,height:5}}><div style={{background:'linear-gradient(90deg,'+Y+','+G+')',width:pct+'%',height:'100%',borderRadius:4}}/></div></div>})}
       </div>
     </div>
     <div style={{marginTop:28}}>
